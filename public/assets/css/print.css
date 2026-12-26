@@ -1,0 +1,104 @@
+/* -----------------------------------------------------------------------------
+ *  Fichier  : print.css
+ *  Rôle     : Styles d'impression (export PDF propre).
+ *  Couche   : Public / Assets
+ *  Auteur   : Gaëtan Wilbert
+ * -------------------------------------------------------------------------- */
+
+@media print {
+    /* Réinitialisation : fond blanc, texte noir, économie d'encre. */
+    html,
+    body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+
+    /* Masquage des éléments non pertinents à l'impression. */
+    .site-header,
+    .site-footer,
+    .nav-toggle,
+    .theme-toggle,
+    .skip-link,
+    .hero__actions,
+    .cv__actions,
+    .error-page__actions,
+    .section__more,
+    .print-hint,
+    .button {
+        display: none !important;
+    }
+
+    .page {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    a {
+        color: #000000 !important;
+        text-decoration: none !important;
+    }
+
+    /* Mise en page compacte et lisible. */
+    .section {
+        margin-top: 1.2rem;
+        page-break-inside: avoid;
+    }
+
+    .section__title {
+        font-size: 1.15rem;
+        border-bottom: 1px solid #000000;
+        padding-bottom: 0.2rem;
+    }
+
+    .section__title::after {
+        display: none;
+    }
+
+    .cv__header,
+    .card,
+    .timeline__item,
+    .languages__item {
+        border: 1px solid #cccccc !important;
+        background: #ffffff !important;
+        padding: 0.6rem 0.8rem;
+    }
+
+    .timeline {
+        border-left: 2px solid #000000;
+    }
+
+    .timeline__item::before {
+        background: #000000;
+    }
+
+    .timeline__item {
+        padding-bottom: 0.9rem;
+    }
+
+    .placeholder {
+        color: #000000;
+        border-bottom: 1px dashed #000000;
+    }
+
+    /* Grilles en une seule colonne pour l'impression. */
+    .grid--skills,
+    .grid--projects {
+        grid-template-columns: 1fr;
+    }
+
+    .tag {
+        border: 1px solid #000000;
+        background: #ffffff;
+        color: #000000;
+    }
+}

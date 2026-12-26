@@ -1,0 +1,13 @@
+# Normalisation des fins de ligne et détection de texte.
+* text=auto eol=lf
+
+*.php  text eol=lf
+*.css  text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+
+# Les fichiers binaires ne sont jamais convertis.
+*.png binary
+*.jpg binary
+*.ico binary

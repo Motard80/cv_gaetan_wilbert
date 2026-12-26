@@ -1,0 +1,30 @@
+# -----------------------------------------------------------------------------
+#  Fichier  : .htaccess
+#  Rôle     : Réécriture d'URL vers le Front Controller index.php (Apache).
+#  Couche   : Public
+#  Auteur   : Gaëtan Wilbert
+# -----------------------------------------------------------------------------
+
+# Répertoire de base.
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Ne rien réécrire pour les fichiers et dossiers réellement existants
+    # (assets statiques).
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Toute autre requête est dirigée vers le Front Controller.
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Interdiction d'afficher le contenu des dossiers.
+Options -Indexes
+
+# Protection basique des fichiers sensibles.
+<FilesMatch "^\.(env|gitignore|gitattributes)">
+    Require all denied
+</FilesMatch>
