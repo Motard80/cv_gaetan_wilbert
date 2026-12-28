@@ -83,6 +83,7 @@ final class ExperienceRepository extends AbstractPdoRepository
      * @param string      $dateDebut    Date de début (AAAA-MM-JJ).
      * @param string|null $dateFin      Date de fin (null si en cours).
      * @param bool        $enCours      Expérience toujours active.
+     * @param string      $icon         Icône d'affichage (emoji ou symbole court).
      *
      * @return int Identifiant créé.
      */
@@ -94,12 +95,13 @@ final class ExperienceRepository extends AbstractPdoRepository
         string $dateDebut,
         ?string $dateFin,
         bool $enCours,
+        string $icon = '',
     ): int {
         return $this->insertRow(
             'INSERT INTO experiences
-                (poste, entreprise, localisation, description, date_debut, date_fin, en_cours, position, created_at, updated_at)
+                (poste, entreprise, localisation, description, date_debut, date_fin, en_cours, icon, position, created_at, updated_at)
              VALUES
-                (:poste, :entreprise, :localisation, :description, :date_debut, :date_fin, :en_cours, :position, :created_at, :updated_at)',
+                (:poste, :entreprise, :localisation, :description, :date_debut, :date_fin, :en_cours, :icon, :position, :created_at, :updated_at)',
             [
                 'poste'        => $poste,
                 'entreprise'   => $entreprise,
@@ -108,6 +110,7 @@ final class ExperienceRepository extends AbstractPdoRepository
                 'date_debut'   => $dateDebut,
                 'date_fin'     => $dateFin,
                 'en_cours'     => $enCours ? 1 : 0,
+                'icon'         => $icon,
                 'position'     => 0,
                 'created_at'   => $this->now(),
                 'updated_at'   => $this->now(),
@@ -126,6 +129,7 @@ final class ExperienceRepository extends AbstractPdoRepository
      * @param string      $dateDebut    Date de début.
      * @param string|null $dateFin      Date de fin.
      * @param bool        $enCours      Expérience toujours active.
+     * @param string      $icon         Icône d'affichage (emoji ou symbole court).
      *
      * @return bool Vrai si la ligne a été modifiée.
      */
@@ -138,12 +142,13 @@ final class ExperienceRepository extends AbstractPdoRepository
         string $dateDebut,
         ?string $dateFin,
         bool $enCours,
+        string $icon = '',
     ): bool {
         $statement = $this->execute(
             'UPDATE experiences
                 SET poste = :poste, entreprise = :entreprise, localisation = :localisation,
                     description = :description, date_debut = :date_debut, date_fin = :date_fin,
-                    en_cours = :en_cours, updated_at = :updated_at
+                    en_cours = :en_cours, icon = :icon, updated_at = :updated_at
               WHERE id = :id',
             [
                 'id'           => $id,
@@ -154,6 +159,7 @@ final class ExperienceRepository extends AbstractPdoRepository
                 'date_debut'   => $dateDebut,
                 'date_fin'     => $dateFin,
                 'en_cours'     => $enCours ? 1 : 0,
+                'icon'         => $icon,
                 'updated_at'   => $this->now(),
             ]
         );

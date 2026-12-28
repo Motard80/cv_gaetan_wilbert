@@ -67,6 +67,18 @@ $isActive = static function (string $path) use ($currentPath): string {
 
     return str_starts_with($currentPath, $path) ? ' is-active' : '';
 };
+
+/**
+ * Jeton de version d'un fichier d'asset, fondé sur sa date de modification.
+ * Il force le navigateur à recharger la ressource dès qu'elle change, sans
+ * dépendre de la mise en cache du serveur.
+ */
+$assetVersion = static function (string $path): string {
+    $file = dirname(__DIR__, 3) . '/public' . $path;
+    $time = is_file($file) ? filemtime($file) : false;
+
+    return $time !== false ? '?v=' . $time : '';
+};
 ?>
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark">
@@ -75,9 +87,9 @@ $isActive = static function (string $path) use ($currentPath): string {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= Sanitizer::escape((string) $pageTitle) ?></title>
-    <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/admin.css">
-    <script src="/assets/js/admin.js" defer></script>
+    <link rel="stylesheet" href="/assets/css/style.css<?= $assetVersion('/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="/assets/css/admin.css<?= $assetVersion('/assets/css/admin.css') ?>">
+    <script src="/assets/js/admin.js<?= $assetVersion('/assets/js/admin.js') ?>" defer></script>
 </head>
 <body class="admin-body<?= $admin === null ? ' admin-body--auth' : '' ?>">
     <a class="skip-link" href="#admin-contenu">Aller au contenu principal</a>

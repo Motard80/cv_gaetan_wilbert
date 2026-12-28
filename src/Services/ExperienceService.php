@@ -74,6 +74,7 @@ final class ExperienceService
         $description  = Sanitizer::text((string) ($data['description'] ?? ''));
         $dateDebut    = Sanitizer::text((string) ($data['date_debut'] ?? ''));
         $dateFin      = Sanitizer::text((string) ($data['date_fin'] ?? ''));
+        $icon         = Sanitizer::text((string) ($data['icon'] ?? ''));
         $enCours      = $this->toBool($data['en_cours'] ?? false);
 
         // Lorsque l'expérience est en cours, la date de fin est ignorée.
@@ -109,6 +110,10 @@ final class ExperienceService
             $errors['date_fin'] = 'La date de fin est obligatoire lorsque l’expérience n’est pas en cours.';
         }
 
+        if (mb_strlen($icon) > 8) {
+            $errors['icon'] = 'L’icône doit rester un symbole court (8 caractères maximum).';
+        }
+
         // Cohérence chronologique.
         if ($errors === [] && !$enCours && $dateFin < $dateDebut) {
             $errors['date_fin'] = 'La date de fin doit être postérieure ou égale à la date de début.';
@@ -121,9 +126,9 @@ final class ExperienceService
         $dateFinValue = $enCours ? null : $dateFin;
 
         if ($id === null) {
-            $this->experiences->create($poste, $entreprise, $localisation, $description, $dateDebut, $dateFinValue, $enCours);
+            $this->experiences->create($poste, $entreprise, $localisation, $description, $dateDebut, $dateFinValue, $enCours, $icon);
         } else {
-            $this->experiences->update($id, $poste, $entreprise, $localisation, $description, $dateDebut, $dateFinValue, $enCours);
+            $this->experiences->update($id, $poste, $entreprise, $localisation, $description, $dateDebut, $dateFinValue, $enCours, $icon);
         }
 
         return ['success' => true, 'errors' => []];

@@ -31,6 +31,7 @@ final class Experience extends AbstractModel
      * @param string      $dateDebut    Date de début (AAAA-MM-JJ).
      * @param string|null $dateFin      Date de fin (AAAA-MM-JJ) ou null si en cours.
      * @param bool        $enCours      Indique une expérience toujours active.
+     * @param string      $icon         Icône d'affichage (emoji ou symbole court).
      * @param int|null    $id           Identifiant technique.
      */
     public function __construct(
@@ -41,6 +42,7 @@ final class Experience extends AbstractModel
         private readonly string $dateDebut,
         private readonly ?string $dateFin,
         private readonly bool $enCours,
+        private readonly string $icon = '',
         ?int $id = null,
     ) {
         parent::__construct($id);
@@ -66,6 +68,7 @@ final class Experience extends AbstractModel
             (string) ($data['date_debut'] ?? ''),
             $dateFin,
             $enCours,
+            (string) ($data['icon'] ?? ''),
             isset($data['id']) ? (int) $data['id'] : null,
         );
     }
@@ -120,6 +123,16 @@ final class Experience extends AbstractModel
         $lines = preg_split('/\r\n|\r|\n/', $this->description) ?: [];
 
         return array_values(array_filter(array_map('trim', $lines), static fn (string $line): bool => $line !== ''));
+    }
+
+    /**
+     * Retourne l'icône d'affichage de l'expérience (chaîne vide si aucune).
+     *
+     * @return string
+     */
+    public function getIcon(): string
+    {
+        return $this->icon;
     }
 
     /**
@@ -209,6 +222,7 @@ final class Experience extends AbstractModel
             'date_debut'   => $this->dateDebut,
             'date_fin'     => $this->dateFin,
             'en_cours'     => $this->enCours,
+            'icon'         => $this->icon,
         ];
     }
 }

@@ -69,6 +69,14 @@ $selected = array_map('intval', $selectedCategories);
                 <?php if (isset($errors['localisation'])): ?><p class="field__error"><?= $esc($errors['localisation']) ?></p><?php endif; ?>
             </div>
 
+            <div class="field<?= $error('icon') ?>">
+                <label class="field__label" for="icon">Icône</label>
+                <input class="field__input" type="text" id="icon" name="icon" maxlength="8"
+                       placeholder="Ex. 🎓" value="<?= $value('icon') ?>">
+                <p class="field__hint">Emoji ou symbole court (8 caractères) affiché sur la frise du site public.</p>
+                <?php if (isset($errors['icon'])): ?><p class="field__error"><?= $esc($errors['icon']) ?></p><?php endif; ?>
+            </div>
+
             <div class="field<?= $error('date_debut') ?>">
                 <label class="field__label" for="date_debut">Date de début <span class="required">*</span></label>
                 <input class="field__input" type="text" id="date_debut" name="date_debut" required maxlength="60"

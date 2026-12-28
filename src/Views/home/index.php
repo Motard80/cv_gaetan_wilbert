@@ -105,7 +105,11 @@ $ph = static function (?string $value) use ($e): string {
     <h2 id="accueil-experiences" class="section__title">Expériences</h2>
     <ol class="timeline timeline--alternate">
         <?php foreach ($experiences as $experience): ?>
-            <li class="timeline__item">
+            <?php $icon = trim($experience->getIcon()); ?>
+            <li class="timeline__item<?= $icon !== '' ? ' timeline__item--icon' : '' ?>">
+                <?php if ($icon !== ''): ?>
+                    <span class="timeline__icon" aria-hidden="true"><?= $e($icon) ?></span>
+                <?php endif; ?>
                 <h3 class="timeline__title"><?= $ph($experience->getPoste()) ?></h3>
                 <p class="timeline__meta">
                     <?= $ph($experience->getEntreprise()) ?>

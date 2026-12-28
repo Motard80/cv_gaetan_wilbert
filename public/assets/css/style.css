@@ -598,6 +598,34 @@ a:focus-visible {
     font-weight: 600;
 }
 
+/* Icône d'entrée : elle se substitue à la pastille par défaut et vient se
+   poser sur l'axe de la frise. Une taille unique (1.8rem) et un habillage
+   identique garantissent l'uniformité de toutes les entrées. */
+.timeline__icon {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 1rem;
+    line-height: 1;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: 0 0 0 4px var(--bg);
+    z-index: 1;
+}
+
+/* Frise simple (axe à gauche) : l'icône remplace le point de la ligne. */
+.timeline:not(.timeline--alternate) .timeline__item--icon::before {
+    display: none;
+}
+
+.timeline:not(.timeline--alternate) .timeline__icon {
+    top: -0.1rem;
+    left: -0.98rem;
+}
+
 .bullets {
     margin: 0.7rem 0 0;
     padding-left: 1.1rem;
@@ -676,6 +704,26 @@ a:focus-visible {
 
 .timeline--alternate .timeline__item:nth-child(even)::before {
     left: calc(-1 * (var(--tl-gap) + var(--tl-dot) / 2));
+    right: auto;
+}
+
+/* Icône sur la frise alternée : elle remplace le point et reste centrée sur
+   l'axe quel que soit le côté du bloc (impair à gauche, pair à droite). */
+.timeline--alternate .timeline__item--icon::before {
+    display: none;
+}
+
+.timeline--alternate .timeline__icon {
+    top: calc(1.6rem - var(--tl-dot) / 2);
+}
+
+.timeline--alternate .timeline__item--icon:nth-child(odd) .timeline__icon {
+    left: calc(100% + var(--tl-gap) - var(--tl-dot));
+    right: auto;
+}
+
+.timeline--alternate .timeline__item--icon:nth-child(even) .timeline__icon {
+    left: calc(-1 * (var(--tl-gap) + var(--tl-dot)));
     right: auto;
 }
 
@@ -1017,6 +1065,15 @@ a:focus-visible {
         height: 0.9rem;
         box-shadow: none;
         transform: none;
+    }
+
+    /* L'icône revient se poser sur l'axe ramené à gauche. */
+    .timeline--alternate .timeline__icon,
+    .timeline--alternate .timeline__item--icon:nth-child(odd) .timeline__icon,
+    .timeline--alternate .timeline__item--icon:nth-child(even) .timeline__icon {
+        top: -0.1rem;
+        left: -0.98rem;
+        right: auto;
     }
 }
 

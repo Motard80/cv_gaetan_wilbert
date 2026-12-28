@@ -255,6 +255,7 @@ final class AdminExperienceController extends AbstractAdminController
             'date_debut'   => $experience->getDateDebut(),
             'date_fin'     => (string) $experience->getDateFin(),
             'en_cours'     => $experience->isEnCours() ? '1' : '',
+            'icon'         => $experience->getIcon(),
         ] : [
             'poste'        => '',
             'entreprise'   => '',
@@ -263,6 +264,7 @@ final class AdminExperienceController extends AbstractAdminController
             'date_debut'   => '',
             'date_fin'     => '',
             'en_cours'     => '',
+            'icon'         => '',
         ];
 
         return $this->renderAdmin('admin/experiences/form', [

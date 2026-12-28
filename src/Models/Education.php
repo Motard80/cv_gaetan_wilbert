@@ -73,6 +73,7 @@ final class Education extends AbstractModel
      * @param bool               $enCours      Indique une formation toujours suivie.
      * @param string             $niveau       Niveau de formation (clé de NIVEAUX).
      * @param array<int, string> $description  Détails complémentaires.
+     * @param string             $icon         Icône d'affichage (emoji ou symbole court).
      * @param int|null           $id           Identifiant technique.
      */
     public function __construct(
@@ -84,6 +85,7 @@ final class Education extends AbstractModel
         private readonly bool $enCours = false,
         private readonly string $niveau = '',
         private readonly array $description = [],
+        private readonly string $icon = '',
         ?int $id = null,
     ) {
         parent::__construct($id);
@@ -114,6 +116,7 @@ final class Education extends AbstractModel
             $enCours,
             (string) ($data['niveau'] ?? ''),
             $description,
+            (string) ($data['icon'] ?? ''),
             isset($data['id']) ? (int) $data['id'] : null,
         );
     }
@@ -261,6 +264,16 @@ final class Education extends AbstractModel
     }
 
     /**
+     * Retourne l'icône d'affichage de la formation (chaîne vide si aucune).
+     *
+     * @return string
+     */
+    public function getIcon(): string
+    {
+        return $this->icon;
+    }
+
+    /**
      * Retourne les détails de la formation.
      *
      * @return array<int, string>
@@ -286,6 +299,7 @@ final class Education extends AbstractModel
             'niveau'        => $this->niveau,
             'niveau_libelle' => $this->getNiveauLibelle(),
             'description'   => $this->description,
+            'icon'          => $this->icon,
         ];
     }
 }

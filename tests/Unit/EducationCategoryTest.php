@@ -19,6 +19,7 @@ namespace App\Tests\Unit;
 use App\Database\Connection;
 use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\AddEducationEnCoursColumn;
+use App\Database\Migrations\AddEducationExperienceIconColumn;
 use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateContentSchema;
 use App\Database\Migrations\CreateEducationCategorySchema;
@@ -81,6 +82,7 @@ final class EducationCategoryTest extends TestCase
             new AddEducationEnCoursColumn(),
             new AddCategoryMetaAndFormationType(),
             new CreateEducationCategorySchema(),
+            new AddEducationExperienceIconColumn(),
         ]))->migrate();
 
         $this->categoryRepository = new CategoryRepository($this->connection);

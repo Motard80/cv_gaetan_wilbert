@@ -263,6 +263,7 @@ final class AdminEducationController extends AbstractAdminController
             'en_cours'      => $education->isEnCours() ? '1' : '',
             'niveau'        => $education->getNiveau(),
             'description'   => implode("\n", $education->getDescription()),
+            'icon'          => $education->getIcon(),
         ] : [
             'diplome'       => '',
             'etablissement' => '',
@@ -272,6 +273,7 @@ final class AdminEducationController extends AbstractAdminController
             'en_cours'      => '',
             'niveau'        => '',
             'description'   => '',
+            'icon'          => '',
         ];
 
         // Sélection des catégories : priorité à la saisie rejouée après une

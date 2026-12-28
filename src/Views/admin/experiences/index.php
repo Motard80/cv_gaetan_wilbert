@@ -85,7 +85,7 @@ $val = static fn (string $key): string => $esc((string) ($filters[$key] ?? ''));
                 <tbody>
                     <?php foreach ($experiences as $experience): ?>
                         <tr>
-                            <td data-label="Poste"><strong><?= $esc($experience->getPoste()) ?></strong></td>
+                            <td data-label="Poste"><?= $experience->getIcon() !== '' ? $esc($experience->getIcon()) . ' ' : '' ?><strong><?= $esc($experience->getPoste()) ?></strong></td>
                             <td data-label="Entreprise"><?= $esc($experience->getEntreprise()) ?></td>
                             <td data-label="Localisation"><?= $esc($experience->getLocalisation()) ?></td>
                             <td data-label="Période"><?= $esc($experience->getPeriode()) ?></td>

@@ -131,7 +131,7 @@ $selectedCategorie = (string) ($filters['categorie_id'] ?? '');
                 <tbody>
                     <?php foreach ($formations as $item): ?>
                         <tr>
-                            <td data-label="Diplôme"><strong><?= $esc($item->getDiplome()) ?></strong></td>
+                            <td data-label="Diplôme"><?= $item->getIcon() !== '' ? $esc($item->getIcon()) . ' ' : '' ?><strong><?= $esc($item->getDiplome()) ?></strong></td>
                             <td data-label="Établissement"><?= $esc($item->getEtablissement()) ?></td>
                             <td data-label="Localisation"><?= $esc($item->getLocalisation()) ?></td>
                             <td data-label="Niveau"><span class="badge"><?= $esc($item->getNiveauLibelle()) ?></span></td>

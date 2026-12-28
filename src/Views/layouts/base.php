@@ -22,6 +22,18 @@ use App\Utils\Sanitizer;
 $pageTitle = trim((string) ($title ?? '')) !== ''
     ? $title . ' — ' . $appName
     : $appName;
+
+/**
+ * Jeton de version d'un fichier d'asset, fondé sur sa date de modification.
+ * Il force le navigateur à recharger la ressource dès qu'elle change, sans
+ * dépendre de la mise en cache du serveur.
+ */
+$assetVersion = static function (string $path): string {
+    $file = dirname(__DIR__, 3) . '/public' . $path;
+    $time = is_file($file) ? filemtime($file) : false;
+
+    return $time !== false ? '?v=' . $time : '';
+};
 ?>
 <!DOCTYPE html>
 <html lang="fr" data-theme="dark">
@@ -30,9 +42,9 @@ $pageTitle = trim((string) ($title ?? '')) !== ''
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= Sanitizer::escape($pageTitle) ?></title>
     <meta name="description" content="<?= Sanitizer::escape((string) ($description ?? '')) ?>">
-    <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/print.css" media="print">
-    <script src="/assets/js/app.js"></script>
+    <link rel="stylesheet" href="/assets/css/style.css<?= $assetVersion('/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="/assets/css/print.css<?= $assetVersion('/assets/css/print.css') ?>" media="print">
+    <script src="/assets/js/app.js<?= $assetVersion('/assets/js/app.js') ?>"></script>
 </head>
 <body class="<?= Sanitizer::escape((string) ($bodyClass ?? '')) ?>">
     <a class="skip-link" href="#contenu">Aller au contenu principal</a>

@@ -32,6 +32,7 @@ use App\Controllers\HomeController;
 use App\Database\Connection;
 use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\AddEducationEnCoursColumn;
+use App\Database\Migrations\AddEducationExperienceIconColumn;
 use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateAdminSchema;
 use App\Database\Migrations\CreateContactMessageSchema;
@@ -42,6 +43,7 @@ use App\Database\Migrations\CreateLanguageSchema;
 use App\Database\Migrations\CreateProjectSchema;
 use App\Database\Migrations\ReindexSkillPositions;
 use App\Database\Migrations\SeedContent;
+use App\Database\Migrations\SeedEducationExperienceIcons;
 use App\Database\Migrations\SeedStaticContent;
 use App\Database\Migrator;
 use App\Repositories\AdminUserRepository;
@@ -247,6 +249,8 @@ final class Application
             new ReindexSkillPositions(),
             new AddCategoryMetaAndFormationType(),
             new CreateEducationCategorySchema(),
+            new AddEducationExperienceIconColumn(),
+            new SeedEducationExperienceIcons(),
         ]);
 
         $migrator->migrate();

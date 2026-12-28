@@ -107,6 +107,12 @@
         display: none !important;
     }
 
+    /* Icône d'entrée : fond neutre sur papier, sans halo sombre. */
+    .timeline__icon {
+        background: #ffffff !important;
+        box-shadow: none !important;
+    }
+
     .placeholder {
         color: #000000;
         border-bottom: 1px dashed #000000;

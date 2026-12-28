@@ -22,6 +22,7 @@ namespace App\Tests\Unit;
 use App\Database\Connection;
 use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\AddEducationEnCoursColumn;
+use App\Database\Migrations\AddEducationExperienceIconColumn;
 use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateContentSchema;
 use App\Database\Migrations\CreateEducationCategorySchema;
@@ -70,6 +71,7 @@ final class EducationServiceTest extends TestCase
             new AddEducationEnCoursColumn(),
             new AddCategoryMetaAndFormationType(),
             new CreateEducationCategorySchema(),
+            new AddEducationExperienceIconColumn(),
         ]))->migrate();
 
         $this->service = new EducationService(
@@ -324,5 +326,26 @@ final class EducationServiceTest extends TestCase
 
         $this->assertCount(1, $filtered);
         $this->assertSame('Licence Informatique', $filtered[0]->getDiplome());
+    }
+
+    /**
+     * L'icône est enregistrée, restituée, et une valeur trop longue est rejetée.
+     */
+    public function testIconeFormation(): void
+    {
+        $payload         = $this->payload('rncp6');
+        $payload['icon'] = '🎓';
+
+        $result = $this->service->save(null, $payload);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('🎓', $this->service->list()[0]->getIcon());
+
+        // Une icône dépassant 8 caractères est refusée côté serveur.
+        $payload['icon'] = 'trop-longue';
+        $invalid         = $this->service->save(null, $payload);
+
+        $this->assertFalse($invalid['success']);
+        $this->assertTrue(isset($invalid['errors']['icon']));
     }
 }

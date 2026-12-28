@@ -88,6 +88,7 @@ final class EducationService
         $dateFin       = Sanitizer::text((string) ($data['date_fin'] ?? ''));
         $niveau        = Sanitizer::text((string) ($data['niveau'] ?? ''));
         $description   = Sanitizer::text((string) ($data['description'] ?? ''));
+        $icon          = Sanitizer::text((string) ($data['icon'] ?? ''));
         $enCours       = $this->toBool($data['en_cours'] ?? false);
         $categoryIds   = $this->parseIds($data['categorie_ids'] ?? []);
 
@@ -126,6 +127,10 @@ final class EducationService
             $errors['description'] = 'La description ne peut dépasser 5000 caractères.';
         }
 
+        if (mb_strlen($icon) > 8) {
+            $errors['icon'] = 'L’icône doit rester un symbole court (8 caractères maximum).';
+        }
+
         // Chaque catégorie rattachée doit exister et relever du module
         // « formation » : les associations invalides sont rejetées.
         foreach ($categoryIds as $categoryId) {
@@ -143,10 +148,10 @@ final class EducationService
         }
 
         if ($id === null) {
-            $educationId = $this->education->create($diplome, $etablissement, $localisation, $dateDebut, $dateFin, $enCours, $niveau, $description);
+            $educationId = $this->education->create($diplome, $etablissement, $localisation, $dateDebut, $dateFin, $enCours, $niveau, $description, $icon);
         } else {
             $educationId = $id;
-            $this->education->update($id, $diplome, $etablissement, $localisation, $dateDebut, $dateFin, $enCours, $niveau, $description);
+            $this->education->update($id, $diplome, $etablissement, $localisation, $dateDebut, $dateFin, $enCours, $niveau, $description, $icon);
         }
 
         // Les associations sont remplacées par la sélection courante.

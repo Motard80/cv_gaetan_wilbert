@@ -86,6 +86,7 @@ final class EducationRepository extends AbstractPdoRepository
      * @param bool   $enCours       Formation toujours en cours.
      * @param string $niveau        Niveau de formation (clé de Education::NIVEAUX).
      * @param string $description   Détails (une puce par ligne).
+     * @param string $icon          Icône d'affichage (emoji ou symbole court).
      *
      * @return int Identifiant créé.
      */
@@ -98,12 +99,13 @@ final class EducationRepository extends AbstractPdoRepository
         bool $enCours,
         string $niveau,
         string $description,
+        string $icon = '',
     ): int {
         return $this->insertRow(
             'INSERT INTO education
-                (diplome, etablissement, localisation, date_debut, date_fin, en_cours, niveau, description, position, created_at, updated_at)
+                (diplome, etablissement, localisation, date_debut, date_fin, en_cours, niveau, description, icon, position, created_at, updated_at)
              VALUES
-                (:diplome, :etablissement, :localisation, :date_debut, :date_fin, :en_cours, :niveau, :description, :position, :created_at, :updated_at)',
+                (:diplome, :etablissement, :localisation, :date_debut, :date_fin, :en_cours, :niveau, :description, :icon, :position, :created_at, :updated_at)',
             [
                 'diplome'       => $diplome,
                 'etablissement' => $etablissement,
@@ -113,6 +115,7 @@ final class EducationRepository extends AbstractPdoRepository
                 'en_cours'      => $enCours ? 1 : 0,
                 'niveau'        => $niveau,
                 'description'   => $description,
+                'icon'          => $icon,
                 'position'      => 0,
                 'created_at'    => $this->now(),
                 'updated_at'    => $this->now(),
@@ -132,6 +135,7 @@ final class EducationRepository extends AbstractPdoRepository
      * @param bool   $enCours       Formation toujours en cours.
      * @param string $niveau        Niveau de formation (clé de Education::NIVEAUX).
      * @param string $description   Détails (une puce par ligne).
+     * @param string $icon          Icône d'affichage (emoji ou symbole court).
      *
      * @return bool Vrai si la ligne a été modifiée.
      */
@@ -145,12 +149,13 @@ final class EducationRepository extends AbstractPdoRepository
         bool $enCours,
         string $niveau,
         string $description,
+        string $icon = '',
     ): bool {
         $statement = $this->execute(
             'UPDATE education
                 SET diplome = :diplome, etablissement = :etablissement, localisation = :localisation,
                     date_debut = :date_debut, date_fin = :date_fin, en_cours = :en_cours,
-                    niveau = :niveau, description = :description,
+                    niveau = :niveau, description = :description, icon = :icon,
                     updated_at = :updated_at
               WHERE id = :id',
             [
@@ -163,6 +168,7 @@ final class EducationRepository extends AbstractPdoRepository
                 'en_cours'      => $enCours ? 1 : 0,
                 'niveau'        => $niveau,
                 'description'   => $description,
+                'icon'          => $icon,
                 'updated_at'    => $this->now(),
             ]
         );
