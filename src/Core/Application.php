@@ -27,13 +27,16 @@ use App\Controllers\AdminSkillController;
 use App\Controllers\ContactController;
 use App\Controllers\CvController;
 use App\Controllers\ErrorController;
+use App\Controllers\FormationController;
 use App\Controllers\HomeController;
 use App\Database\Connection;
+use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\AddEducationEnCoursColumn;
 use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateAdminSchema;
 use App\Database\Migrations\CreateContactMessageSchema;
 use App\Database\Migrations\CreateContentSchema;
+use App\Database\Migrations\CreateEducationCategorySchema;
 use App\Database\Migrations\CreateEducationSchema;
 use App\Database\Migrations\CreateLanguageSchema;
 use App\Database\Migrations\CreateProjectSchema;
@@ -44,6 +47,7 @@ use App\Database\Migrator;
 use App\Repositories\AdminUserRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\ContactMessageRepository;
+use App\Repositories\EducationCategoryRepository;
 use App\Repositories\EducationRepository;
 use App\Repositories\ExperienceRepository;
 use App\Repositories\HobbyRepository;
@@ -200,11 +204,12 @@ final class Application
             HomeController::class            => new HomeController($view, $this->createCvService()),
             CvController::class              => new CvController($view, $this->createCvService()),
             ContactController::class         => new ContactController($view, $this->createContactService()),
+            FormationController::class       => new FormationController($view, $this->createEducationService()),
             ErrorController::class           => new ErrorController($view, $this->logger()),
             AdminAuthController::class       => new AdminAuthController($view, $this->authService()),
             AdminDashboardController::class  => new AdminDashboardController($view, $this->authService(), $this->createDashboardService()),
             AdminSkillController::class      => new AdminSkillController($view, $this->authService(), $this->createSkillService(), $this->createCategoryService()),
-            AdminEducationController::class  => new AdminEducationController($view, $this->authService(), $this->createEducationService()),
+            AdminEducationController::class  => new AdminEducationController($view, $this->authService(), $this->createEducationService(), $this->createCategoryService()),
             AdminExperienceController::class => new AdminExperienceController($view, $this->authService(), $this->createExperienceService()),
             AdminHobbyController::class      => new AdminHobbyController($view, $this->authService(), $this->createHobbyService(), $this->createCategoryService()),
             AdminProjectController::class    => new AdminProjectController($view, $this->authService(), $this->createProjectService()),
@@ -240,6 +245,8 @@ final class Application
             new AddEducationNiveauColumn(),
             new AddEducationEnCoursColumn(),
             new ReindexSkillPositions(),
+            new AddCategoryMetaAndFormationType(),
+            new CreateEducationCategorySchema(),
         ]);
 
         $migrator->migrate();
@@ -329,7 +336,11 @@ final class Application
      */
     private function createEducationService(): EducationService
     {
-        return new EducationService(new EducationRepository($this->database()));
+        return new EducationService(
+            new EducationRepository($this->database()),
+            new EducationCategoryRepository($this->database()),
+            new CategoryRepository($this->database()),
+        );
     }
 
     /**

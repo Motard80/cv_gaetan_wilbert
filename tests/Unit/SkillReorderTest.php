@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Database\Connection;
+use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\CreateContentSchema;
 use App\Database\Migrator;
 use App\Models\Skill;
@@ -65,6 +66,7 @@ final class SkillReorderTest extends TestCase
 
         (new Migrator($this->connection, [
             new CreateContentSchema(),
+            new AddCategoryMetaAndFormationType(),
         ]))->migrate();
 
         $this->categoryId = (new CategoryRepository($this->connection))->create('Back-end', 'competence', null, 0);

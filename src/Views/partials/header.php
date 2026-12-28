@@ -2,7 +2,8 @@
 /**
  * -----------------------------------------------------------------------------
  *  Fichier  : header.php
- *  Rôle     : En-tête de page : marque, navigation et bascule de thème.
+ *  Rôle     : En-tête de page : marque, navigation, bascule de thème et accès
+ *             discret à l'espace d'administration (icône cadenas).
  *  Couche   : Views
  *  Auteur   : Gaëtan Wilbert
  * -----------------------------------------------------------------------------
@@ -43,8 +44,8 @@ $navState = static function (string $path) use ($currentPath): string {
             <ul class="site-nav__list">
                 <li><a href="/"<?= $navState('/') ?>>Accueil</a></li>
                 <li><a href="/cv"<?= $navState('/cv') ?>>CV</a></li>
+                <li><a href="/formations"<?= $navState('/formations') ?>>Formations</a></li>
                 <li><a href="/cv/print"<?= $navState('/cv/print') ?>>Version imprimable</a></li>
-                <li><a href="/api/cv"<?= $navState('/api/cv') ?>>API JSON</a></li>
                 <li><a href="/contact"<?= $navState('/contact') ?>>Contact</a></li>
             </ul>
         </nav>
@@ -53,5 +54,15 @@ $navState = static function (string $path) use ($currentPath): string {
                 aria-pressed="false">
             <span class="theme-toggle__icon" aria-hidden="true">◐</span>
         </button>
+
+        <a class="admin-lock" href="/admin/login"
+           aria-label="Accéder à l'espace d'administration" title="Espace d'administration">
+            <svg class="admin-lock__icon" viewBox="0 0 24 24" width="16" height="16"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                 stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2.2"></rect>
+                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+            </svg>
+        </a>
     </div>
 </header>

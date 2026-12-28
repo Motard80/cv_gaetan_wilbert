@@ -31,6 +31,7 @@ use App\Controllers\AdminProjectController;
 use App\Controllers\AdminSkillController;
 use App\Controllers\ContactController;
 use App\Controllers\CvController;
+use App\Controllers\FormationController;
 use App\Controllers\HomeController;
 
 return [
@@ -57,6 +58,12 @@ return [
         'path'       => '/api/cv',
         'controller' => CvController::class,
         'action'     => 'api',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/formations',
+        'controller' => FormationController::class,
+        'action'     => 'index',
     ],
     [
         'method'     => 'GET',
@@ -434,6 +441,18 @@ return [
         'path'       => '/admin/categories/{id}/supprimer',
         'controller' => AdminCategoryController::class,
         'action'     => 'destroy',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/categories/{id}/monter',
+        'controller' => AdminCategoryController::class,
+        'action'     => 'moveUp',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/categories/{id}/descendre',
+        'controller' => AdminCategoryController::class,
+        'action'     => 'moveDown',
     ],
 
     // Informations d'identité.

@@ -19,6 +19,7 @@ use App\Utils\Sanitizer;
 /** @var array<int, string> $types */
 /** @var array<int, Category> $competences */
 /** @var array<int, Category> $loisirs */
+/** @var array<int, Category> $formations */
 /** @var string $csrfToken */
 
 $esc   = static fn (?string $value): string => Sanitizer::escape($value);
@@ -28,7 +29,7 @@ $value = static fn (string $field): string => $esc((string) ($values[$field] ?? 
 $action   = $category === null ? '/admin/categories' : '/admin/categories/' . (int) $category->getId();
 $selected = (string) ($values['parent_id'] ?? '');
 
-$labels = ['competence' => 'Compétences', 'loisir' => 'Loisirs'];
+$labels = ['competence' => 'Compétences', 'loisir' => 'Loisirs', 'formation' => 'Formations'];
 
 /** Catégories parentes potentielles, étiquetées par module. */
 $parents = [];
@@ -37,6 +38,9 @@ foreach ($competences as $root) {
 }
 foreach ($loisirs as $root) {
     $parents[] = ['type' => 'loisir', 'category' => $root];
+}
+foreach ($formations as $root) {
+    $parents[] = ['type' => 'formation', 'category' => $root];
 }
 ?>
 <section class="admin-section">
@@ -87,6 +91,30 @@ foreach ($loisirs as $root) {
                     <?php endforeach; ?>
                 </select>
                 <?php if (isset($errors['parent_id'])): ?><p class="field__error"><?= $esc($errors['parent_id']) ?></p><?php endif; ?>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="icon">Icône</label>
+                <input class="field__input" type="text" id="icon" name="icon" maxlength="8"
+                       placeholder="Ex. 🎓" value="<?= $value('icon') ?>">
+                <p class="field__hint">Emoji ou symbole court affiché à côté du libellé (8 caractères maximum).</p>
+                <?php if (isset($errors['icon'])): ?><p class="field__error"><?= $esc($errors['icon']) ?></p><?php endif; ?>
+            </div>
+
+            <div class="field<?= $error('position') ?>">
+                <label class="field__label" for="position">Ordre d'affichage <span class="field__optional">(facultatif)</span></label>
+                <input class="field__input" type="number" id="position" name="position" min="0" step="1"
+                       value="<?= $value('position') ?>">
+                <p class="field__hint">Position dans la liste ; laissée vide, la catégorie est placée en fin de liste.</p>
+                <?php if (isset($errors['position'])): ?><p class="field__error"><?= $esc($errors['position']) ?></p><?php endif; ?>
+            </div>
+
+            <div class="field field--full<?= $error('description') ?>">
+                <label class="field__label" for="description">Description</label>
+                <textarea class="field__input" id="description" name="description" rows="3"
+                          maxlength="500"><?= $value('description') ?></textarea>
+                <p class="field__hint">Description facultative affichée dans l'arborescence (500 caractères maximum).</p>
+                <?php if (isset($errors['description'])): ?><p class="field__error"><?= $esc($errors['description']) ?></p><?php endif; ?>
             </div>
         </div>
 

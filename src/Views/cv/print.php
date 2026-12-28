@@ -136,17 +136,19 @@ $ph = static function (?string $value) use ($e): string {
         </section>
     <?php endif; ?>
 
-    <section class="section">
-        <h2 class="section__title">Projets</h2>
-        <ul class="print-projects">
-            <?php foreach ($projects as $project): ?>
-                <li>
-                    <strong><?= $e($project->getNom()) ?></strong> — <?= $e($project->getDescription()) ?>
-                    (<?= $e(implode(', ', array_map('strval', $project->getTechnologies()))) ?>)
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </section>
+    <?php if ($projects !== []): ?>
+        <section class="section">
+            <h2 class="section__title">Projets</h2>
+            <ul class="print-projects">
+                <?php foreach ($projects as $project): ?>
+                    <li>
+                        <strong><?= $e($project->getNom()) ?></strong> — <?= $e($project->getDescription()) ?>
+                        (<?= $e(implode(', ', array_map('strval', $project->getTechnologies()))) ?>)
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
 
     <section class="section">
         <h2 class="section__title">Langues</h2>

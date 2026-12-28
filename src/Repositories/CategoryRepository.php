@@ -103,25 +103,35 @@ final class CategoryRepository extends AbstractPdoRepository
     /**
      * Crée une catégorie ou sous-catégorie.
      *
-     * @param string   $nom      Libellé.
-     * @param string   $type     Module concerné.
-     * @param int|null $parentId Catégorie parente (null pour une racine).
-     * @param int      $position Ordre d'affichage.
+     * @param string   $nom         Libellé.
+     * @param string   $type        Module concerné.
+     * @param int|null $parentId    Catégorie parente (null pour une racine).
+     * @param int      $position    Ordre d'affichage.
+     * @param string   $description Description facultative.
+     * @param string   $icon        Icône courte facultative.
      *
      * @return int Identifiant créé.
      */
-    public function create(string $nom, string $type, ?int $parentId, int $position): int
-    {
+    public function create(
+        string $nom,
+        string $type,
+        ?int $parentId,
+        int $position,
+        string $description = '',
+        string $icon = '',
+    ): int {
         return $this->insertRow(
-            'INSERT INTO categories (nom, type, parent_id, position, created_at, updated_at)
-             VALUES (:nom, :type, :parent_id, :position, :created_at, :updated_at)',
+            'INSERT INTO categories (nom, type, description, icon, parent_id, position, created_at, updated_at)
+             VALUES (:nom, :type, :description, :icon, :parent_id, :position, :created_at, :updated_at)',
             [
-                'nom'        => $nom,
-                'type'       => $type,
-                'parent_id'  => $parentId,
-                'position'   => $position,
-                'created_at' => $this->now(),
-                'updated_at' => $this->now(),
+                'nom'         => $nom,
+                'type'        => $type,
+                'description' => $description,
+                'icon'        => $icon,
+                'parent_id'   => $parentId,
+                'position'    => $position,
+                'created_at'  => $this->now(),
+                'updated_at'  => $this->now(),
             ]
         );
     }
@@ -129,32 +139,139 @@ final class CategoryRepository extends AbstractPdoRepository
     /**
      * Met à jour une catégorie existante.
      *
-     * @param int      $id       Identifiant.
-     * @param string   $nom      Libellé.
-     * @param string   $type     Module concerné.
-     * @param int|null $parentId Catégorie parente.
-     * @param int      $position Ordre d'affichage.
+     * @param int      $id          Identifiant.
+     * @param string   $nom         Libellé.
+     * @param string   $type        Module concerné.
+     * @param int|null $parentId    Catégorie parente.
+     * @param int      $position    Ordre d'affichage.
+     * @param string   $description Description facultative.
+     * @param string   $icon        Icône courte facultative.
      *
      * @return bool Vrai si une ligne a été modifiée.
      */
-    public function update(int $id, string $nom, string $type, ?int $parentId, int $position): bool
-    {
+    public function update(
+        int $id,
+        string $nom,
+        string $type,
+        ?int $parentId,
+        int $position,
+        string $description = '',
+        string $icon = '',
+    ): bool {
         $statement = $this->execute(
             'UPDATE categories
                 SET nom = :nom, type = :type, parent_id = :parent_id,
-                    position = :position, updated_at = :updated_at
+                    position = :position, description = :description, icon = :icon,
+                    updated_at = :updated_at
               WHERE id = :id',
             [
-                'id'         => $id,
-                'nom'        => $nom,
-                'type'       => $type,
-                'parent_id'  => $parentId,
-                'position'   => $position,
-                'updated_at' => $this->now(),
+                'id'          => $id,
+                'nom'         => $nom,
+                'type'        => $type,
+                'parent_id'   => $parentId,
+                'position'    => $position,
+                'description' => $description,
+                'icon'        => $icon,
+                'updated_at'  => $this->now(),
             ]
         );
 
         return $statement->rowCount() > 0;
+    }
+
+    /**
+     * Déplace une catégorie d'un rang vers le haut au sein de sa portée.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en tête).
+     */
+    public function moveUp(int $id): bool
+    {
+        return $this->move($id, -1);
+    }
+
+    /**
+     * Déplace une catégorie d'un rang vers le bas au sein de sa portée.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en fin).
+     */
+    public function moveDown(int $id): bool
+    {
+        return $this->move($id, 1);
+    }
+
+    /**
+     * Échange la position d'une catégorie avec son voisin immédiat.
+     *
+     * La portée distingue les racines (mêmes module et parent nul) des
+     * sous-catégories (même parent) : l'ordre reste cohérent au sein de chaque
+     * liste. Les deux mises à jour sont atomiques.
+     *
+     * @param int $id        Identifiant de la catégorie à déplacer.
+     * @param int $direction -1 pour monter, +1 pour descendre.
+     *
+     * @return bool Vrai si l'échange a eu lieu.
+     */
+    private function move(int $id, int $direction): bool
+    {
+        $current = $this->row('SELECT id, position, parent_id, type FROM categories WHERE id = :id', ['id' => $id]);
+
+        if ($current === null) {
+            return false;
+        }
+
+        $position = (int) $current['position'];
+        $parentId = $current['parent_id'] !== null ? (int) $current['parent_id'] : null;
+
+        if ($parentId === null) {
+            $scope       = 'type = :type AND parent_id IS NULL';
+            $scopeParams = ['type' => (string) $current['type']];
+        } else {
+            $scope       = 'parent_id = :parent_id';
+            $scopeParams = ['parent_id' => $parentId];
+        }
+
+        $operator = $direction < 0 ? '<' : '>';
+        $order    = $direction < 0 ? 'DESC' : 'ASC';
+
+        $neighbor = $this->row(
+            sprintf(
+                'SELECT id, position FROM categories WHERE %s AND position %s :position ORDER BY position %s, id ASC LIMIT 1',
+                $scope,
+                $operator,
+                $order
+            ),
+            $scopeParams + ['position' => $position]
+        );
+
+        if ($neighbor === null) {
+            return false;
+        }
+
+        $connection = $this->connection;
+        $connection->beginTransaction();
+
+        try {
+            $this->execute(
+                'UPDATE categories SET position = :position, updated_at = :updated_at WHERE id = :id',
+                ['id' => $id, 'position' => (int) $neighbor['position'], 'updated_at' => $this->now()]
+            );
+            $this->execute(
+                'UPDATE categories SET position = :position, updated_at = :updated_at WHERE id = :id',
+                ['id' => (int) $neighbor['id'], 'position' => $position, 'updated_at' => $this->now()]
+            );
+
+            $connection->commit();
+        } catch (\Throwable $exception) {
+            $connection->rollBack();
+
+            throw $exception;
+        }
+
+        return true;
     }
 
     /**
@@ -197,8 +314,8 @@ final class CategoryRepository extends AbstractPdoRepository
     {
         $row = $this->row(
             'SELECT COUNT(*) AS total FROM skills
-              WHERE categorie_id = :id OR sous_categorie_id = :id',
-            ['id' => $id]
+              WHERE categorie_id = :categorie_id OR sous_categorie_id = :sous_categorie_id',
+            ['categorie_id' => $id, 'sous_categorie_id' => $id]
         );
 
         return (int) ($row['total'] ?? 0);
@@ -215,7 +332,29 @@ final class CategoryRepository extends AbstractPdoRepository
     {
         $row = $this->row(
             'SELECT COUNT(*) AS total FROM hobbies
-              WHERE categorie_id = :id OR sous_categorie_id = :id',
+              WHERE categorie_id = :categorie_id OR sous_categorie_id = :sous_categorie_id',
+            ['categorie_id' => $id, 'sous_categorie_id' => $id]
+        );
+
+        return (int) ($row['total'] ?? 0);
+    }
+
+    /**
+     * Compte les formations rattachées à une catégorie ou une sous-catégorie.
+     *
+     * Une formation peut être associée à plusieurs catégories (table pivot
+     * « education_category ») : le comptage porte sur les associations
+     * distinctes afin de ne jamais compter deux fois la même formation.
+     *
+     * @param int $id Identifiant de la catégorie.
+     *
+     * @return int
+     */
+    public function countEducation(int $id): int
+    {
+        $row = $this->row(
+            'SELECT COUNT(DISTINCT education_id) AS total FROM education_category
+              WHERE category_id = :id',
             ['id' => $id]
         );
 

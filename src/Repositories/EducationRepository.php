@@ -59,7 +59,8 @@ final class EducationRepository extends AbstractPdoRepository
     /**
      * Retourne les formations selon des critères de recherche/tri/filtrage.
      *
-     * @param array{q?: string, niveau?: mixed, en_cours?: mixed, sort?: string, dir?: string} $criteria Critères.
+     * @param array{q?: string, niveau?: mixed, en_cours?: mixed, categorie_ids?: mixed,
+     *              sort?: string, dir?: string} $criteria Critères.
      *
      * @return array<int, Education>
      */
@@ -226,11 +227,53 @@ final class EducationRepository extends AbstractPdoRepository
             $params['en_cours'] = (int) $criteria['en_cours'];
         }
 
+        // Filtre par catégorie(s) : la formation doit être rattachée à au moins
+        // une des catégories demandées (le service élargit une catégorie racine
+        // à ses sous-catégories). La sous-requête exploite l'index de la table
+        // pivot et évite toute jointure qui dupliquerait les lignes.
+        $categoryIds = $this->parseIds($criteria['categorie_ids'] ?? []);
+
+        if ($categoryIds !== []) {
+            $placeholders = [];
+
+            foreach ($categoryIds as $index => $categoryId) {
+                $placeholder          = 'categ_' . $index;
+                $placeholders[]       = ':' . $placeholder;
+                $params[$placeholder] = $categoryId;
+            }
+
+            $clauses[] = 'id IN (SELECT education_id FROM education_category WHERE category_id IN ('
+                . implode(', ', $placeholders) . '))';
+        }
+
         if ($clauses === []) {
             return ['', []];
         }
 
         return [' WHERE ' . implode(' AND ', $clauses), $params];
+    }
+
+    /**
+     * Nettoie une liste d'identifiants (positifs, uniques, réindexés).
+     *
+     * @param mixed $value Valeur brute (tableau ou scalaire).
+     *
+     * @return array<int, int>
+     */
+    private function parseIds(mixed $value): array
+    {
+        $values = is_array($value) ? $value : [$value];
+        $ids    = [];
+
+        foreach ($values as $item) {
+            $id = (int) $item;
+
+            if ($id > 0 && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     /**

@@ -27,6 +27,7 @@
     .site-footer,
     .nav-toggle,
     .theme-toggle,
+    .admin-lock,
     .skip-link,
     .hero__actions,
     .cv__actions,
@@ -83,6 +84,27 @@
 
     .timeline__item {
         padding-bottom: 0.9rem;
+    }
+
+    /* Frise alternée neutralisée : blocs pleine largeur, empilés. */
+    .timeline--alternate {
+        border-left: none !important;
+    }
+
+    .timeline--alternate::before {
+        display: none !important;
+    }
+
+    .timeline--alternate .timeline__item,
+    .timeline--alternate .timeline__item:nth-child(odd),
+    .timeline--alternate .timeline__item:nth-child(even) {
+        width: auto !important;
+        margin: 0 0 0.9rem 0 !important;
+        text-align: left !important;
+    }
+
+    .timeline--alternate .timeline__item::before {
+        display: none !important;
     }
 
     .placeholder {

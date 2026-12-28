@@ -51,7 +51,6 @@ $ph = static function (?string $value) use ($e): string {
         </ul>
         <div class="cv__actions">
             <a class="button button--primary" href="/cv/print">Version imprimable</a>
-            <a class="button button--ghost" href="/api/cv">Données JSON</a>
         </div>
     </header>
 
@@ -64,7 +63,7 @@ $ph = static function (?string $value) use ($e): string {
 
     <section class="section reveal" aria-labelledby="cv-experiences">
         <h2 id="cv-experiences" class="section__title">Expériences professionnelles</h2>
-        <ol class="timeline">
+        <ol class="timeline timeline--alternate">
             <?php foreach ($experiences as $experience): ?>
                 <li class="timeline__item">
                     <h3 class="timeline__title"><?= $ph($experience->getPoste()) ?></h3>
@@ -153,29 +152,35 @@ $ph = static function (?string $value) use ($e): string {
         </section>
     <?php endif; ?>
 
-    <section class="section reveal" aria-labelledby="cv-projets">
-        <h2 id="cv-projets" class="section__title">Projets</h2>
-        <div class="grid grid--projects">
-            <?php foreach ($projects as $project): ?>
-                <article class="card card--project">
-                    <h3 class="card__title"><?= $e($project->getNom()) ?></h3>
-                    <p class="card__text"><?= $e($project->getDescription()) ?></p>
-                    <ul class="tags">
-                        <?php foreach ($project->getTechnologies() as $technology): ?>
-                            <li class="tag"><?= $e((string) $technology) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php if ($project->hasLien()): ?>
-                        <p class="card__link">
-                            <a href="<?= $e($project->getLien()) ?>" rel="noopener noreferrer">Voir le projet</a>
-                        </p>
-                    <?php else: ?>
-                        <p class="card__link"><span class="placeholder">Lien à compléter</span></p>
-                    <?php endif; ?>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    </section>
+    <?php if ($projects !== []): ?>
+        <section class="section reveal" aria-labelledby="cv-projets">
+            <h2 id="cv-projets" class="section__title">Projets</h2>
+            <div class="grid grid--projects">
+                <?php foreach ($projects as $project): ?>
+                    <article class="card card--project">
+                        <h3 class="card__title"><?= $e($project->getNom()) ?></h3>
+                        <?php if (trim($project->getDescription()) !== ''): ?>
+                            <p class="card__text"><?= $e($project->getDescription()) ?></p>
+                        <?php endif; ?>
+                        <?php if ($project->getTechnologies() !== []): ?>
+                            <ul class="tags">
+                                <?php foreach ($project->getTechnologies() as $technology): ?>
+                                    <li class="tag"><?= $e((string) $technology) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                        <?php if ($project->hasLien()): ?>
+                            <p class="card__link">
+                                <a href="<?= $e($project->getLien()) ?>" rel="noopener noreferrer">Voir le projet</a>
+                            </p>
+                        <?php else: ?>
+                            <p class="card__link"><span class="placeholder">Lien à compléter</span></p>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <section class="section reveal" aria-labelledby="cv-langues">
         <h2 id="cv-langues" class="section__title">Langues</h2>

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Database\Connection;
+use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\AddEducationEnCoursColumn;
 use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateContentSchema;
@@ -69,6 +70,7 @@ final class CvServiceTest extends TestCase
             new CreateLanguageSchema(),
             new AddEducationNiveauColumn(),
             new AddEducationEnCoursColumn(),
+            new AddCategoryMetaAndFormationType(),
         ]))->migrate();
 
         // Catégories de compétences.

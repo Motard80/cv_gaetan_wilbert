@@ -10,16 +10,20 @@
 
 declare(strict_types=1);
 
+use App\Models\Category;
 use App\Models\Education;
 use App\Utils\Sanitizer;
 
 /** @var array<int, Education> $formations */
+/** @var array<int, array<int, Category>> $categoriesByEducation */
 /** @var array<string, mixed> $filters */
 /** @var array<string, string> $niveaux */
+/** @var array<int, array{category: Category, children: array<int, Category>}> $categories */
 
 $esc = static fn (?string $value): string => Sanitizer::escape($value);
 $val = static fn (string $key): string => $esc((string) ($filters[$key] ?? ''));
 $selectedNiveaux = array_map('strval', (array) ($filters['niveau'] ?? []));
+$selectedCategorie = (string) ($filters['categorie_id'] ?? '');
 ?>
 <section class="admin-section" aria-labelledby="formations-list">
     <div class="admin-toolbar">
@@ -63,6 +67,26 @@ $selectedNiveaux = array_map('strval', (array) ($filters['niveau'] ?? []));
             </div>
 
             <div class="field">
+                <label class="field__label" for="f-categorie">Catégorie</label>
+                <select class="field__input" id="f-categorie" name="categorie_id">
+                    <option value="">Toutes les catégories</option>
+                    <?php foreach ($categories as $node): ?>
+                        <?php $root = $node['category']; ?>
+                        <option value="<?= (int) $root->getId() ?>"
+                            <?= $selectedCategorie === (string) $root->getId() ? 'selected' : '' ?>>
+                            <?= $root->getIcon() !== '' ? $esc($root->getIcon()) . ' ' : '' ?><?= $esc($root->getNom()) ?>
+                        </option>
+                        <?php foreach ($node['children'] as $child): ?>
+                            <option value="<?= (int) $child->getId() ?>"
+                                <?= $selectedCategorie === (string) $child->getId() ? 'selected' : '' ?>>
+                                &nbsp;&nbsp;— <?= $child->getIcon() !== '' ? $esc($child->getIcon()) . ' ' : '' ?><?= $esc($child->getNom()) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="field">
                 <label class="field__label" for="f-sort">Trier par</label>
                 <select class="field__input" id="f-sort" name="sort">
                     <option value="date_debut" <?= ($filters['sort'] ?? '') === 'date_debut' ? 'selected' : '' ?>>Date de début</option>
@@ -100,6 +124,7 @@ $selectedNiveaux = array_map('strval', (array) ($filters['niveau'] ?? []));
                         <th scope="col">Niveau</th>
                         <th scope="col">Statut</th>
                         <th scope="col">Période</th>
+                        <th scope="col">Catégories</th>
                         <th scope="col" class="admin-table__actions-col">Actions</th>
                     </tr>
                 </thead>
@@ -121,6 +146,20 @@ $selectedNiveaux = array_map('strval', (array) ($filters['niveau'] ?? []));
                                 <?php endif; ?>
                             </td>
                             <td data-label="Période"><?= $esc($item->getPeriode()) ?></td>
+                            <td data-label="Catégories">
+                                <?php $cats = $categoriesByEducation[(int) $item->getId()] ?? []; ?>
+                                <?php if ($cats === []): ?>
+                                    <span class="admin-hint admin-hint--inline">Aucune</span>
+                                <?php else: ?>
+                                    <span class="admin-tags">
+                                        <?php foreach ($cats as $cat): ?>
+                                            <span class="tag tag--muted">
+                                                <?= $cat->getIcon() !== '' ? $esc($cat->getIcon()) . ' ' : '' ?><?= $esc($cat->getNom()) ?>
+                                            </span>
+                                        <?php endforeach; ?>
+                                    </span>
+                                <?php endif; ?>
+                            </td>
                             <td data-label="Actions" class="admin-table__actions">
                                 <a class="button button--small" href="/admin/formations/<?= (int) $item->getId() ?>/modifier">Modifier</a>
                                 <a class="button button--small button--danger" href="/admin/formations/<?= (int) $item->getId() ?>/supprimer">Supprimer</a>

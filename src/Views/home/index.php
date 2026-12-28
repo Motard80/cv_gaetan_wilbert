@@ -103,7 +103,7 @@ $ph = static function (?string $value) use ($e): string {
 <?php if ($experiences !== []): ?>
 <section class="section reveal" aria-labelledby="accueil-experiences">
     <h2 id="accueil-experiences" class="section__title">Expériences</h2>
-    <ol class="timeline">
+    <ol class="timeline timeline--alternate">
         <?php foreach ($experiences as $experience): ?>
             <li class="timeline__item">
                 <h3 class="timeline__title"><?= $ph($experience->getPoste()) ?></h3>

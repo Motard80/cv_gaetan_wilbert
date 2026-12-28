@@ -20,11 +20,16 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Database\Connection;
+use App\Database\Migrations\AddCategoryMetaAndFormationType;
 use App\Database\Migrations\AddEducationEnCoursColumn;
 use App\Database\Migrations\AddEducationNiveauColumn;
+use App\Database\Migrations\CreateContentSchema;
+use App\Database\Migrations\CreateEducationCategorySchema;
 use App\Database\Migrations\CreateEducationSchema;
 use App\Database\Migrator;
 use App\Models\Education;
+use App\Repositories\CategoryRepository;
+use App\Repositories\EducationCategoryRepository;
 use App\Repositories\EducationRepository;
 use App\Services\EducationService;
 use App\Tests\TestCase;
@@ -59,12 +64,19 @@ final class EducationServiceTest extends TestCase
         $this->resetSchema();
 
         (new Migrator($this->connection, [
+            new CreateContentSchema(),
             new CreateEducationSchema(),
             new AddEducationNiveauColumn(),
             new AddEducationEnCoursColumn(),
+            new AddCategoryMetaAndFormationType(),
+            new CreateEducationCategorySchema(),
         ]))->migrate();
 
-        $this->service = new EducationService(new EducationRepository($this->connection));
+        $this->service = new EducationService(
+            new EducationRepository($this->connection),
+            new EducationCategoryRepository($this->connection),
+            new CategoryRepository($this->connection),
+        );
     }
 
     /**

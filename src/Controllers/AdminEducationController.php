@@ -23,6 +23,7 @@ use App\Core\Request;
 use App\Core\View;
 use App\Models\Education;
 use App\Services\AuthService;
+use App\Services\CategoryService;
 use App\Services\EducationService;
 
 /**
@@ -31,14 +32,16 @@ use App\Services\EducationService;
 final class AdminEducationController extends AbstractAdminController
 {
     /**
-     * @param View             $view      Moteur de rendu.
-     * @param AuthService      $auth      Service d'authentification.
-     * @param EducationService $education Service des formations.
+     * @param View             $view       Moteur de rendu.
+     * @param AuthService      $auth       Service d'authentification.
+     * @param EducationService $education  Service des formations.
+     * @param CategoryService  $categories Service des catégories.
      */
     public function __construct(
         View $view,
         AuthService $auth,
         private readonly EducationService $education,
+        private readonly CategoryService $categories,
     ) {
         parent::__construct($view, $auth);
     }
@@ -66,14 +69,17 @@ final class AdminEducationController extends AbstractAdminController
             return $guard;
         }
 
-        $criteria = $this->criteria($request, ['q', 'niveau', 'en_cours', 'sort', 'dir']);
+        $criteria   = $this->criteria($request, ['q', 'niveau', 'en_cours', 'categorie_id', 'sort', 'dir']);
+        $formations = $this->education->list($criteria);
 
         return $this->renderAdmin('admin/education/index', [
-            'title'     => 'Formation',
-            'currentPath' => $request->getPath(),
-            'formations' => $this->education->list($criteria),
-            'filters'    => $criteria,
-            'niveaux'    => Education::NIVEAUX,
+            'title'                 => 'Formation',
+            'currentPath'           => $request->getPath(),
+            'formations'            => $formations,
+            'categoriesByEducation' => $this->education->categoriesByEducation($formations),
+            'filters'               => $criteria,
+            'niveaux'               => Education::NIVEAUX,
+            'categories'            => $this->categories->tree('formation'),
         ]);
     }
 
@@ -268,13 +274,25 @@ final class AdminEducationController extends AbstractAdminController
             'description'   => '',
         ];
 
+        // Sélection des catégories : priorité à la saisie rejouée après une
+        // erreur de validation, sinon aux associations déjà enregistrées.
+        if (isset($values['categorie_ids'])) {
+            $selected = array_map('intval', (array) $values['categorie_ids']);
+        } elseif ($education !== null && $education->getId() !== null) {
+            $selected = $this->education->selectedCategoryIds($education->getId());
+        } else {
+            $selected = [];
+        }
+
         return $this->renderAdmin('admin/education/form', [
-            'title'       => $education === null ? 'Nouvelle formation' : 'Modifier une formation',
-            'currentPath' => $request->getPath(),
-            'education'   => $education,
-            'errors'      => $errors,
-            'values'      => array_merge($defaults, $values),
-            'niveaux'     => Education::NIVEAUX,
+            'title'              => $education === null ? 'Nouvelle formation' : 'Modifier une formation',
+            'currentPath'        => $request->getPath(),
+            'education'          => $education,
+            'errors'             => $errors,
+            'values'             => array_merge($defaults, $values),
+            'niveaux'            => Education::NIVEAUX,
+            'categories'         => $this->categories->tree('formation'),
+            'selectedCategories' => $selected,
         ]);
     }
 }

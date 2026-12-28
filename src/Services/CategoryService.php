@@ -10,7 +10,8 @@
  *  Le service applique les règles métier : validation des champs, cohérence
  *  parent/enfant (une sous-catégorie partage le module de sa catégorie racine),
  *  unicité des libellés et interdiction de suppression lorsqu'elles sont
- *  utilisées par des compétences, des loisirs ou d'autres sous-catégories.
+ *  utilisées par des compétences, des loisirs, des formations ou d'autres
+ *  sous-catégories.
  */
 
 declare(strict_types=1);
@@ -31,7 +32,7 @@ final class CategoryService
      *
      * @var array<int, string>
      */
-    public const TYPES = ['competence', 'loisir'];
+    public const TYPES = ['competence', 'loisir', 'formation'];
 
     /**
      * @param CategoryRepository $categories Dépôt des catégories.
@@ -121,9 +122,12 @@ final class CategoryService
      */
     public function save(?int $id, array $data): array
     {
-        $nom      = Sanitizer::text((string) ($data['nom'] ?? ''));
-        $type     = Sanitizer::text((string) ($data['type'] ?? ''));
-        $parentId = $this->parseParent((string) ($data['parent_id'] ?? ''));
+        $nom         = Sanitizer::text((string) ($data['nom'] ?? ''));
+        $type        = Sanitizer::text((string) ($data['type'] ?? ''));
+        $parentId    = $this->parseParent((string) ($data['parent_id'] ?? ''));
+        $description = Sanitizer::text((string) ($data['description'] ?? ''));
+        $icon        = Sanitizer::text((string) ($data['icon'] ?? ''));
+        $position    = $this->parsePosition($data['position'] ?? null);
 
         $errors = [];
 
@@ -133,6 +137,16 @@ final class CategoryService
 
         if (!in_array($type, self::TYPES, true)) {
             $errors['type'] = 'Le module sélectionné est invalide.';
+        }
+
+        if (mb_strlen($description) > 500) {
+            $errors['description'] = 'La description ne peut dépasser 500 caractères.';
+        }
+
+        // L'icône est un libellé court (emoji ou symbole) : quelques caractères
+        // au plus, afin de ne jamais déformer la mise en page.
+        if (mb_strlen($icon) > 8) {
+            $errors['icon'] = 'L’icône doit rester un symbole court (8 caractères maximum).';
         }
 
         // Contrôle du parent éventuel : il doit exister, être une racine et
@@ -163,15 +177,15 @@ final class CategoryService
         }
 
         if ($id === null) {
-            $position = $this->categories->nextPosition($type, $parentId);
-            $newId    = $this->categories->create($nom, $type, $parentId, $position);
+            $position = $position ?? $this->categories->nextPosition($type, $parentId);
+            $newId    = $this->categories->create($nom, $type, $parentId, $position, $description, $icon);
 
             return ['success' => true, 'errors' => [], 'id' => $newId];
         }
 
         $existing = $this->categories->find($id);
-        $position = $existing !== null ? $existing->getPosition() : 0;
-        $this->categories->update($id, $nom, $type, $parentId, $position);
+        $position = $position ?? ($existing !== null ? $existing->getPosition() : 0);
+        $this->categories->update($id, $nom, $type, $parentId, $position, $description, $icon);
 
         return ['success' => true, 'errors' => [], 'id' => $id];
     }
@@ -232,7 +246,54 @@ final class CategoryService
             $blockers[] = sprintf('%d loisir(s) rattaché(s)', $hobbies);
         }
 
+        $formations = $this->categories->countEducation($id);
+        if ($formations > 0) {
+            $blockers[] = sprintf('%d formation(s) rattachée(s)', $formations);
+        }
+
         return $blockers;
+    }
+
+    /**
+     * Remonte une catégorie d'un rang dans l'ordre d'affichage.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en tête).
+     */
+    public function moveUp(int $id): bool
+    {
+        return $this->categories->moveUp($id);
+    }
+
+    /**
+     * Descend une catégorie d'un rang dans l'ordre d'affichage.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en fin).
+     */
+    public function moveDown(int $id): bool
+    {
+        return $this->categories->moveDown($id);
+    }
+
+    /**
+     * Convertit une valeur de position en entier positif ou null.
+     *
+     * @param mixed $value Valeur brute (chaîne, entier ou null).
+     *
+     * @return int|null Position normalisée, ou null si non renseignée.
+     */
+    private function parsePosition(mixed $value): ?int
+    {
+        if ($value === null || $value === '' || !is_numeric($value)) {
+            return null;
+        }
+
+        $position = (int) $value;
+
+        return $position < 0 ? 0 : $position;
     }
 
     /**
