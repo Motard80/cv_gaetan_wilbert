@@ -7,10 +7,10 @@
  *  Auteur   : Gaëtan Wilbert
  * -----------------------------------------------------------------------------
  *
- *  Le service agrège deux sources : la base de données (identité, compétences,
- *  expériences, loisirs) et le dépôt statique JSON (formations, projets,
- *  langues). Ce test construit une base SQLite temporaire, y insère un jeu de
- *  données minimal puis vérifie la lecture et la mise en forme.
+ *  Le service lit l'intégralité du contenu (identité, compétences, expériences,
+ *  loisirs, formations, projets, langues) dans la base de données. Ce test
+ *  s'appuie sur la base de test MySQL « cvtest », y applique les migrations,
+ *  insère un jeu de données minimal puis vérifie la lecture et la mise en forme.
  */
 
 declare(strict_types=1);
@@ -18,16 +18,24 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Database\Connection;
+use App\Database\Migrations\AddEducationEnCoursColumn;
+use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateContentSchema;
+use App\Database\Migrations\CreateEducationSchema;
+use App\Database\Migrations\CreateLanguageSchema;
+use App\Database\Migrations\CreateProjectSchema;
 use App\Database\Migrator;
+use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Identity;
 use App\Models\Skill;
 use App\Repositories\CategoryRepository;
-use App\Repositories\CvRepository;
+use App\Repositories\EducationRepository;
 use App\Repositories\ExperienceRepository;
 use App\Repositories\HobbyRepository;
 use App\Repositories\IdentityRepository;
+use App\Repositories\LanguageRepository;
+use App\Repositories\ProjectRepository;
 use App\Repositories\SkillRepository;
 use App\Services\CvService;
 use App\Tests\TestCase;
@@ -38,37 +46,30 @@ use App\Tests\TestCase;
 final class CvServiceTest extends TestCase
 {
     /**
-     * Chemin de la base SQLite temporaire.
-     *
-     * @var string
-     */
-    private string $databasePath = '';
-
-    /**
-     * Chemin du fichier de données statiques temporaire.
-     *
-     * @var string
-     */
-    private string $fixturePath = '';
-
-    /**
-     * Connexion à la base de test.
+     * Connexion à la base de test MySQL.
      *
      * @var Connection
      */
     private Connection $connection;
 
     /**
-     * Crée une base de contenu temporaire et le fichier statique associé.
+     * Prépare une base de test MySQL vide puis applique les migrations.
      *
      * @return void
      */
     public function setUp(): void
     {
-        $this->databasePath = tempnam(sys_get_temp_dir(), 'cv_db_') ?: '';
-        $this->connection   = new Connection($this->databasePath);
+        $this->connection = new Connection('127.0.0.1', 3306, 'cvtest', 'root', '');
+        $this->resetSchema();
 
-        (new Migrator($this->connection, [new CreateContentSchema()]))->migrate();
+        (new Migrator($this->connection, [
+            new CreateContentSchema(),
+            new CreateEducationSchema(),
+            new CreateProjectSchema(),
+            new CreateLanguageSchema(),
+            new AddEducationNiveauColumn(),
+            new AddEducationEnCoursColumn(),
+        ]))->migrate();
 
         // Catégories de compétences.
         $categories = new CategoryRepository($this->connection);
@@ -95,6 +96,18 @@ final class CvServiceTest extends TestCase
         $loisirCategory = $categories->create('Sport', 'loisir', null, 0);
         (new HobbyRepository($this->connection))->create('VTT', 'Balades en forêt', $loisirCategory, null);
 
+        // Formation éditable.
+        (new EducationRepository($this->connection))->create(
+            'BTS Développeur web',
+            'Lycée Technique',
+            'Paris',
+            '2014',
+            '2016',
+            false,
+            'rncp5',
+            "Spécialité back-end\nProjet de fin d’études"
+        );
+
         // Identité éditable.
         (new IdentityRepository($this->connection))->save(
             'Gaëtan Wilbert',
@@ -105,42 +118,48 @@ final class CvServiceTest extends TestCase
             'Résumé de présentation.'
         );
 
-        // Dépôt statique : formations, projets, langues.
-        $this->fixturePath = tempnam(sys_get_temp_dir(), 'cv_service_') ?: '';
+        // Projets et langues : désormais stockés en base de données.
+        (new ProjectRepository($this->connection))->create(
+            'Kelyalove',
+            'Plateforme web',
+            'PHP 8',
+            '[À COMPLÉTER]'
+        );
 
-        $data = [
-            'education' => [],
-            'projects'  => [
-                ['id' => 1, 'nom' => 'Kelyalove', 'description' => 'Plateforme web', 'technologies' => ['PHP 8'], 'lien' => '[À COMPLÉTER]'],
-            ],
-            'languages' => [],
-        ];
-
-        file_put_contents($this->fixturePath, json_encode($data, JSON_UNESCAPED_UNICODE));
+        (new LanguageRepository($this->connection))->create('Anglais', 'Courant');
     }
 
     /**
-     * Supprime les fichiers temporaires.
+     * Ferme la connexion à la base de test.
      *
      * @return void
      */
     public function tearDown(): void
     {
-        // Ferme la connexion SQLite pour libérer le fichier et ses verrous
-        // (Windows refuse la suppression d'un fichier encore ouvert).
         if (isset($this->connection)) {
             $this->connection->close();
-        }
-
-        foreach ([$this->databasePath, $this->databasePath . '-wal', $this->databasePath . '-shm', $this->fixturePath] as $file) {
-            if ($file !== '' && is_file($file)) {
-                unlink($file);
-            }
         }
     }
 
     /**
-     * Construit le service branché sur la base et le fichier temporaires.
+     * Supprime toutes les tables de la base de test (propre à chaque cas).
+     *
+     * @return void
+     */
+    private function resetSchema(): void
+    {
+        $pdo = $this->connection->pdo();
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+
+        foreach ($this->connection->fetchAll('SHOW TABLES') as $row) {
+            $pdo->exec(sprintf('DROP TABLE IF EXISTS `%s`', (string) array_values($row)[0]));
+        }
+
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    /**
+     * Construit le service branché sur la base de test MySQL.
      *
      * @return CvService
      */
@@ -151,7 +170,9 @@ final class CvServiceTest extends TestCase
             new SkillRepository($this->connection),
             new ExperienceRepository($this->connection),
             new HobbyRepository($this->connection),
-            new CvRepository($this->fixturePath),
+            new EducationRepository($this->connection),
+            new ProjectRepository($this->connection),
+            new LanguageRepository($this->connection),
         );
     }
 
@@ -215,6 +236,24 @@ final class CvServiceTest extends TestCase
     }
 
     /**
+     * Les formations proviennent désormais de la base et exposent leur diplôme,
+     * leur période et leurs détails.
+     */
+    public function testFormations(): void
+    {
+        $education = $this->makeService()->getEducation();
+
+        $this->assertCount(1, $education);
+        $this->assertInstanceOf(Education::class, $education[0]);
+        $this->assertSame('BTS Développeur web', $education[0]->getDiplome());
+        $this->assertSame('Lycée Technique', $education[0]->getEtablissement());
+        $this->assertSame('2014', $education[0]->getDateDebut());
+        $this->assertSame('rncp5', $education[0]->getNiveau());
+        $this->assertStringContains('Niveau 5', $education[0]->getNiveauLibelle());
+        $this->assertCount(2, $education[0]->getDescription());
+    }
+
+    /**
      * La sérialisation complète expose la structure attendue.
      */
     public function testSerialisation(): void
@@ -225,6 +264,10 @@ final class CvServiceTest extends TestCase
         $this->assertSame('Gaëtan Wilbert', $array['identity']['nom']);
         $this->assertCount(1, $array['projects']);
         $this->assertSame('Kelyalove', $array['projects'][0]['nom']);
+        $this->assertCount(1, $array['languages']);
+        $this->assertSame('Anglais', $array['languages'][0]['nom']);
+        $this->assertCount(1, $array['education']);
+        $this->assertSame('BTS Développeur web', $array['education'][0]['diplome']);
         $this->assertCount(1, $array['hobbies']);
     }
 }

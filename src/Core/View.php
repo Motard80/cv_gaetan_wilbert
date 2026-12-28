@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Utils\Url;
+
 /**
  * Rendu de vues par composition : la vue produit un contenu HTML, puis le
  * layout englobe ce contenu.
@@ -52,7 +54,39 @@ final class View
         $data['content'] = $content;
 
         // 2) Rendu du layout qui englobe le contenu.
-        return $this->renderTemplate($layout, $data);
+        $html = $this->renderTemplate($layout, $data);
+
+        // 3) Les vues écrivent des URL absolues à la racine (« /cv »). Si
+        //    l'application est servie dans un sous-dossier, on préfixe ces URL
+        //    par le chemin de base en une seule passe, sans toucher aux vues.
+        return self::prefixRootUrls($html);
+    }
+
+    /**
+     * Préfixe les URL racine-absolues du HTML par le chemin de base.
+     *
+     * Concerne uniquement les attributs href, src et action dont la valeur
+     * commence par un unique « / » (les URL protocolaires « // », les fragments
+     * « #… » et les URL absolues « http(s)://… » ne sont jamais altérés). À la
+     * racine (chemin de base vide), le HTML est retourné inchangé.
+     *
+     * @param string $html HTML produit par le layout.
+     *
+     * @return string HTML avec URL préfixées.
+     */
+    private static function prefixRootUrls(string $html): string
+    {
+        $base = Url::basePath();
+
+        if ($base === '') {
+            return $html;
+        }
+
+        return (string) preg_replace_callback(
+            '#\b(href|src|action)=(["\'])/(?!/)([^"\']*)\2#i',
+            static fn (array $m): string => $m[1] . '=' . $m[2] . $base . '/' . $m[3] . $m[2],
+            $html
+        );
     }
 
     /**

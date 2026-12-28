@@ -44,6 +44,7 @@ final class Skill extends AbstractModel
      * @param int|null $sousCategorieId Identifiant de la sous-catégorie.
      * @param string   $categorieNom    Libellé de la catégorie (lecture seule).
      * @param string   $sousCategorieNom Libellé de la sous-catégorie (lecture seule).
+     * @param int      $position        Position dans l'ordre d'affichage.
      * @param int|null $id              Identifiant technique.
      */
     public function __construct(
@@ -54,6 +55,7 @@ final class Skill extends AbstractModel
         private readonly ?int $sousCategorieId = null,
         private readonly string $categorieNom = '',
         private readonly string $sousCategorieNom = '',
+        private readonly int $position = 0,
         ?int $id = null,
     ) {
         parent::__construct($id);
@@ -76,6 +78,7 @@ final class Skill extends AbstractModel
             isset($data['sous_categorie_id']) && $data['sous_categorie_id'] !== null ? (int) $data['sous_categorie_id'] : null,
             (string) ($data['categorie_nom'] ?? ''),
             (string) ($data['sous_categorie_nom'] ?? ''),
+            (int) ($data['position'] ?? 0),
             isset($data['id']) ? (int) $data['id'] : null,
         );
     }
@@ -161,6 +164,16 @@ final class Skill extends AbstractModel
     }
 
     /**
+     * Retourne la position dans l'ordre d'affichage.
+     *
+     * @return int
+     */
+    public function getPosition(): int
+    {
+        return $this->position;
+    }
+
+    /**
      * {@inheritDoc}
      */
     public function toArray(): array
@@ -174,6 +187,7 @@ final class Skill extends AbstractModel
             'sous_categorie_id' => $this->sousCategorieId,
             'categorie_nom'     => $this->categorieNom,
             'sous_categorie_nom' => $this->sousCategorieNom,
+            'position'          => $this->position,
         ];
     }
 }

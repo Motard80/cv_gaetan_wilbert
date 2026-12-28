@@ -99,8 +99,12 @@ $ph = static function (?string $value) use ($e): string {
                         <span><?= $ph($item->getLocalisation()) ?></span>
                         <span class="timeline__sep">·</span>
                         <span class="timeline__dates">
-                            <?= $ph($item->getDateDebut()) ?> — <?= $ph($item->getDateFin()) ?>
+                            <?= $ph($item->getDateDebut()) ?> — <?= $item->isEnCours() ? 'En cours' : $ph($item->getDateFin()) ?>
                         </span>
+                        <?php if (isset(Education::NIVEAUX[$item->getNiveau()])): ?>
+                            <span class="timeline__sep">·</span>
+                            <span class="timeline__level"><?= $e($item->getNiveauLibelle()) ?></span>
+                        <?php endif; ?>
                     </p>
                     <?php if ($item->getDescription() !== []): ?>
                         <ul class="bullets">

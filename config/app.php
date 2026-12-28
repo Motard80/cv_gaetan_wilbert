@@ -41,12 +41,21 @@ return [
 
     // Chemins internes, relatifs à la racine du projet.
     'paths' => [
-        'views'    => 'src/Views',
-        'data'     => 'data',
-        'database' => 'data/cv.sqlite',
-        'cv'       => 'data/cv.json',
-        'messages' => 'data/messages',
-        'logs'     => 'data/logs/app.log',
+        'views' => 'src/Views',
+        'data'  => 'data',
+        'logs'  => 'data/logs/app.log',
+    ],
+
+    // Connexion à la base de données MySQL (gérée exclusivement via phpMyAdmin).
+    // La base doit exister au préalable ; le schéma (tables, contraintes, index)
+    // est créé et maintenu automatiquement par les migrations.
+    'database' => [
+        'host'     => '127.0.0.1',
+        'port'     => 3306,
+        'name'     => 'cv_gaetan_wilbert',
+        'user'     => 'root',
+        'password' => '',
+        'charset'  => 'utf8mb4',
     ],
 
     // Configuration de l'interface d'administration.

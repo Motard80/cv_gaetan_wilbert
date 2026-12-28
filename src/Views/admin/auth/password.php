@@ -39,15 +39,15 @@ $esc = static fn (?string $value): string => Sanitizer::escape($value);
     <div class="field<?= isset($errors['new']) ? ' field--invalid' : '' ?>">
         <label class="field__label" for="new_password">Nouveau mot de passe</label>
         <input class="field__input" type="password" id="new_password" name="new_password" required
-               minlength="10" autocomplete="new-password">
-        <p class="field__hint">Au moins 10 caractères.</p>
+               minlength="16" autocomplete="new-password">
+        <p class="field__hint">Au moins 16 caractères, avec une minuscule, une majuscule, un chiffre et un caractère spécial.</p>
         <?php if (isset($errors['new'])): ?><p class="field__error"><?= $esc($errors['new']) ?></p><?php endif; ?>
     </div>
 
     <div class="field<?= isset($errors['confirme']) ? ' field--invalid' : '' ?>">
         <label class="field__label" for="confirm_password">Confirmer le nouveau mot de passe</label>
         <input class="field__input" type="password" id="confirm_password" name="confirm_password" required
-               minlength="10" autocomplete="new-password">
+               minlength="16" autocomplete="new-password">
         <?php if (isset($errors['confirme'])): ?><p class="field__error"><?= $esc($errors['confirme']) ?></p><?php endif; ?>
     </div>
 

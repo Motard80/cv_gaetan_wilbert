@@ -2,53 +2,69 @@
 /**
  * -----------------------------------------------------------------------------
  *  Fichier  : ContactMessageRepository.php
- *  Rôle     : Dépôt des messages de contact (un fichier JSON par message).
+ *  Rôle     : Dépôt des messages de contact (base de données).
  *  Couche   : Repositories
  *  Auteur   : Gaëtan Wilbert
  * -----------------------------------------------------------------------------
  *
- *  Les messages sont écrits dans data/messages/<horodatage>.json. Aucun envoi
- *  d'e-mail n'est réalisé : aucun serveur SMTP n'est configuré.
+ *  Les messages étaient auparavant écrits dans des fichiers JSON
+ *  (data/messages/*.json) ; ils sont désormais persistés dans la table
+ *  contact_messages. Aucun envoi d'e-mail n'est réalisé : aucun serveur SMTP
+ *  n'est configuré.
  */
 
 declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Contracts\RepositoryInterface;
+use App\Database\Connection;
+
 /**
  * Dépôt persistant les messages du formulaire de contact.
  */
-final class ContactMessageRepository extends AbstractJsonRepository
+final class ContactMessageRepository implements RepositoryInterface
 {
     /**
-     * {@inheritDoc}
-     *
-     * Chaque fichier du dossier correspond à un message.
-     *
-     * @return array<string, mixed>
+     * @param Connection $connection Connexion à la base de données.
      */
-    public function all(): array
-    {
-        $messages = [];
-
-        foreach ($this->files() as $file) {
-            $messages[] = $this->readJson($file);
-        }
-
-        return $messages;
+    public function __construct(
+        private readonly Connection $connection,
+    ) {
     }
 
     /**
      * {@inheritDoc}
      *
-     * Écrit un nouveau message dans un fichier horodaté unique.
+     * @return array<int, array<string, mixed>> Messages, du plus récent au plus ancien.
+     */
+    public function all(): array
+    {
+        return $this->connection->fetchAll(
+            'SELECT id, nom, email, sujet, message, date_envoi, ip FROM contact_messages
+              ORDER BY created_at DESC, id DESC'
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Enregistre un nouveau message ; « date_envoi » provient de l'entité.
      */
     public function save(array $data): bool
     {
-        $this->ensureDirectory($this->path);
-        $file = $this->path . DIRECTORY_SEPARATOR . $this->buildFileName();
-
-        return $this->writeJson($file, $data);
+        return $this->connection->insert(
+            'INSERT INTO contact_messages (nom, email, sujet, message, date_envoi, ip)
+             VALUES (:nom, :email, :sujet, :message, :date_envoi, :ip)',
+            [
+                'nom'        => (string) ($data['nom'] ?? ''),
+                'email'      => (string) ($data['email'] ?? ''),
+                'sujet'      => (string) ($data['sujet'] ?? ''),
+                'message'    => (string) ($data['message'] ?? ''),
+                'date_envoi' => (string) ($data['date_envoi'] ?? ''),
+                'ip'         => (string) ($data['ip'] ?? ''),
+            ]
+        ) > 0;
     }
 
     /**
@@ -56,41 +72,8 @@ final class ContactMessageRepository extends AbstractJsonRepository
      */
     public function count(): int
     {
-        return count($this->files());
-    }
+        $row = $this->connection->fetchOne('SELECT COUNT(*) AS total FROM contact_messages');
 
-    /**
-     * Liste les fichiers de messages présents dans le dossier.
-     *
-     * @return array<int, string> Chemins absolus triés par nom croissant.
-     */
-    private function files(): array
-    {
-        if (!is_dir($this->path)) {
-            return [];
-        }
-
-        $files = glob($this->path . DIRECTORY_SEPARATOR . '*.json');
-
-        if ($files === false) {
-            return [];
-        }
-
-        sort($files);
-
-        return $files;
-    }
-
-    /**
-     * Construit un nom de fichier horodaté et unique.
-     *
-     * Le suffixe aléatoire évite toute collision si deux messages sont envoyés
-     * dans la même seconde.
-     *
-     * @return string
-     */
-    private function buildFileName(): string
-    {
-        return date('Y-m-d_H-i-s') . '-' . bin2hex(random_bytes(4)) . '.json';
+        return (int) ($row['total'] ?? 0);
     }
 }

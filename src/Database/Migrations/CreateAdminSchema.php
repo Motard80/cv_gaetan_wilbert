@@ -45,13 +45,16 @@ final class CreateAdminSchema implements MigrationInterface
         // (password_hash) est conservée.
         $connection->pdo()->exec(
             'CREATE TABLE admin_users (
-                id                   INTEGER PRIMARY KEY AUTOINCREMENT,
-                email                TEXT    NOT NULL UNIQUE,
-                password_hash        TEXT    NOT NULL,
-                must_change_password INTEGER NOT NULL DEFAULT 1 CHECK (must_change_password IN (0, 1)),
-                last_login_at        TEXT,
-                created_at           TEXT    NOT NULL DEFAULT (datetime(\'now\'))
-            )'
+                id                   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                email                VARCHAR(255) NOT NULL,
+                password_hash        VARCHAR(255) NOT NULL,
+                must_change_password TINYINT      NOT NULL DEFAULT 1,
+                last_login_at        DATETIME     NULL,
+                created_at           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY uniq_admin_users_email (email),
+                CONSTRAINT chk_admin_users_must_change CHECK (must_change_password IN (0, 1))
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
         );
     }
 }

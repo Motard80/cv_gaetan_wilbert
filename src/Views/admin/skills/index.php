@@ -19,9 +19,18 @@ use App\Utils\Sanitizer;
 /** @var array<int, Category> $categories */
 /** @var array<int, Category> $subCategories */
 /** @var array<int, string> $niveaux */
+/** @var bool $reorderEnabled */
+/** @var string $csrfToken */
 
 $esc = static fn (?string $value): string => Sanitizer::escape($value);
 $val = static fn (string $key): string => $esc((string) ($filters[$key] ?? ''));
+
+/** Le réordonnancement n'est proposé que sur la liste complète, sans filtre. */
+$reorderEnabled = (bool) ($reorderEnabled ?? false);
+
+/** Valeurs par défaut du tri : position croissante (ordre d'affichage naturel). */
+$sortValue = (string) ($filters['sort'] ?? 'position');
+$dirValue  = (string) ($filters['dir'] ?? 'asc');
 
 /** Sous-catégories indexées par catégorie parente (pour filtrage dynamique). */
 $subByParent = [];
@@ -89,17 +98,18 @@ foreach ($subCategories as $sub) {
             <div class="field">
                 <label class="field__label" for="f-sort">Trier par</label>
                 <select class="field__input" id="f-sort" name="sort">
-                    <option value="categorie" <?= ($filters['sort'] ?? '') === 'categorie' ? 'selected' : '' ?>>Catégorie</option>
-                    <option value="nom" <?= ($filters['sort'] ?? '') === 'nom' ? 'selected' : '' ?>>Nom</option>
-                    <option value="niveau" <?= ($filters['sort'] ?? '') === 'niveau' ? 'selected' : '' ?>>Niveau</option>
+                    <option value="position" <?= $sortValue === 'position' ? 'selected' : '' ?>>Ordre d'affichage</option>
+                    <option value="categorie" <?= $sortValue === 'categorie' ? 'selected' : '' ?>>Catégorie</option>
+                    <option value="nom" <?= $sortValue === 'nom' ? 'selected' : '' ?>>Nom</option>
+                    <option value="niveau" <?= $sortValue === 'niveau' ? 'selected' : '' ?>>Niveau</option>
                 </select>
             </div>
 
             <div class="field">
                 <label class="field__label" for="f-dir">Ordre</label>
                 <select class="field__input" id="f-dir" name="dir">
-                    <option value="asc" <?= ($filters['dir'] ?? '') === 'asc' ? 'selected' : '' ?>>Croissant</option>
-                    <option value="desc" <?= ($filters['dir'] ?? '') === 'desc' ? 'selected' : '' ?>>Décroissant</option>
+                    <option value="asc" <?= $dirValue === 'asc' ? 'selected' : '' ?>>Croissant</option>
+                    <option value="desc" <?= $dirValue === 'desc' ? 'selected' : '' ?>>Décroissant</option>
                 </select>
             </div>
         </div>
@@ -113,10 +123,15 @@ foreach ($subCategories as $sub) {
     <?php if ($skills === []): ?>
         <p class="admin-empty">Aucune compétence ne correspond à votre recherche.</p>
     <?php else: ?>
-        <div class="admin-table-wrap">
-            <table class="admin-table">
+        <?php $total = count($skills); ?>
+        <div class="admin-table-wrap" data-reorder-csrf="<?= $esc($csrfToken) ?>">
+            <table class="admin-table<?= $reorderEnabled ? ' admin-table--reorder' : '' ?>"
+                <?= $reorderEnabled ? 'data-reorder-list' : '' ?>>
                 <thead>
                     <tr>
+                        <?php if ($reorderEnabled): ?>
+                            <th scope="col" class="admin-table__order-col">Ordre</th>
+                        <?php endif; ?>
                         <th scope="col">Nom</th>
                         <th scope="col">Catégorie</th>
                         <th scope="col">Sous-catégorie</th>
@@ -126,8 +141,22 @@ foreach ($subCategories as $sub) {
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($skills as $skill): ?>
-                        <tr>
+                    <?php foreach ($skills as $index => $skill): ?>
+                        <tr data-skill-id="<?= (int) $skill->getId() ?>">
+                            <?php if ($reorderEnabled): ?>
+                                <td data-label="Ordre" class="admin-table__order">
+                                    <div class="order-controls">
+                                        <button type="button" class="order-btn" data-move="up"
+                                                data-url="/admin/competences/<?= (int) $skill->getId() ?>/monter"
+                                                aria-label="Monter « <?= $esc($skill->getNom()) ?> »"
+                                                title="Monter"<?= $index === 0 ? ' disabled' : '' ?>>&#9650;</button>
+                                        <button type="button" class="order-btn" data-move="down"
+                                                data-url="/admin/competences/<?= (int) $skill->getId() ?>/descendre"
+                                                aria-label="Descendre « <?= $esc($skill->getNom()) ?> »"
+                                                title="Descendre"<?= $index === $total - 1 ? ' disabled' : '' ?>>&#9660;</button>
+                                    </div>
+                                </td>
+                            <?php endif; ?>
                             <td data-label="Nom"><strong><?= $esc($skill->getNom()) ?></strong></td>
                             <td data-label="Catégorie"><?= $esc($skill->getCategorieNom()) ?></td>
                             <td data-label="Sous-catégorie"><?= $esc($skill->getSousCategorieNom()) ?></td>

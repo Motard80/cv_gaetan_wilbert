@@ -12,8 +12,8 @@ L'application se compose de deux ensembles :
    API JSON et formulaire de contact.
 2. **L'espace d'administration** (`/admin`) : interface complète, sécurisée et
    autonome permettant de gérer tout le contenu éditable (identité,
-   compétences, expériences, loisirs, catégories) **sans intervention
-   technique**.
+   compétences, expériences, formations, projets, langues, loisirs, catégories)
+   **sans intervention technique**.
 
 ---
 
@@ -41,6 +41,10 @@ L'application se compose de deux ensembles :
   - **Expériences professionnelles** : poste, entreprise, localisation,
     missions, date de début, date de fin, case « **en cours** » qui désactive
     la date de fin.
+  - **Formation** : diplôme, établissement, localisation, période (dates
+    libres), détails.
+  - **Projets** : nom, description, technologies (une par ligne), lien.
+  - **Langues** : langue, niveau.
   - **Loisirs** : nom, description, catégorie, sous-catégorie.
   - **Catégories / sous-catégories** : arborescence **partagée** entre
     compétences et loisirs ; suppression interdite tant que des éléments y
@@ -67,7 +71,7 @@ public/        (seule racine web exposée)
 └── assets/        CSS et JS (aucun style/script inline dans les vues)
 config/          Configuration (app, routes)
 src/             Code applicatif (namespace racine App\)
-data/            Base SQLite, contenu statique JSON, messages de contact, logs
+data/            Logs applicatifs
 tests/           Micro-framework de tests et tests unitaires
 ```
 
@@ -78,9 +82,9 @@ tests/           Micro-framework de tests et tests unitaires
 | **Core** | `src/Core` | Amorçage, routage, requête/réponse de base, contrôleur et modèle abstraits, moteur de vue. |
 | **Contracts** | `src/Contracts` | Interfaces (contrats) : contrôleur, dépôt, réponse, règle de validation. |
 | **Http** | `src/Http` | Réponses concrètes : HTML, JSON, redirection. |
-| **Database** | `src/Database` | Connexion PDO (SQLite) et migrations versionnées. |
+| **Database** | `src/Database` | Connexion PDO (MySQL) et migrations versionnées. |
 | **Models** | `src/Models` | Entités : elles **portent les données** uniquement (getters typés). |
-| **Repositories** | `src/Repositories` | Accès aux données (SQLite ou JSON) : **aucune logique métier**. |
+| **Repositories** | `src/Repositories` | Accès aux données (MySQL) : **aucune logique métier**. |
 | **Validation** | `src/Validation` | Règles de validation et orchestrateur. |
 | **Services** | `src/Services` | Logique métier (CV, contact, authentification, CRUD admin). |
 | **Controllers** | `src/Controllers` | Orchestration **Requête → Service → Réponse** uniquement. |
@@ -93,7 +97,7 @@ tests/           Micro-framework de tests et tests unitaires
   getters typés, aucun état public mutable.
 - **Héritage** : `AbstractController` ← contrôleurs publics **et**
   `AbstractAdminController` ; `AbstractModel` ← toutes les entités ;
-  `AbstractPdoRepository` / `AbstractJsonRepository` ← dépôts ;
+  `AbstractPdoRepository` ← dépôts ;
   `AbstractRule` ← règles de validation ; `AbstractResponse` ← réponses.
 - **Polymorphisme** : le `Router` manipule des `ControllerInterface` ; le
   `Validator` parcourt des `ValidationRuleInterface` ; les services reçoivent
@@ -106,10 +110,11 @@ tests/           Micro-framework de tests et tests unitaires
 ## 3. Prérequis
 
 - **PHP 8.1 ou supérieur** (développé et testé avec PHP 8.5).
+- **MySQL 8.0 ou supérieur** (ou MariaDB équivalent), administré via **phpMyAdmin**.
 - Extensions PHP activées :
-  - `pdo_sqlite` (stockage des contenus éditables et des comptes admin) ;
+  - `pdo_mysql` (stockage des contenus éditables et des comptes admin) ;
   - `mbstring` (manipulation des chaînes UTF-8).
-- Aucune base de données externe (SQLite est un simple fichier), aucun Composer.
+- Aucun Composer : la couche d'accès aux données s'appuie sur PDO/MySQL.
 
 ---
 
@@ -120,9 +125,11 @@ git clone https://github.com/Motard80/cv_gaetan_wilbert.git cv_gaetan_wilbert
 cd cv_gaetan_wilbert
 ```
 
-Aucune installation de dépendance n'est nécessaire. Les dossiers
-`data/messages/` et `data/logs/` sont créés automatiquement à l'exécution, de
-même que la base `data/cv.sqlite` (avec ses tables et contraintes).
+Aucune installation de dépendance n'est nécessaire. Le dossier `data/logs/`
+est créé automatiquement à l'exécution. La base MySQL `cv_gaetan_wilbert` doit
+exister (elle est créée et administrée via **phpMyAdmin**) : ses tables,
+contraintes et index sont créés automatiquement au premier lancement par les
+migrations.
 
 ---
 
@@ -180,6 +187,9 @@ de passe temporaire, puis **définissez immédiatement un nouveau mot de passe**
 | GET | `/admin` | Tableau de bord |
 | GET / POST | `/admin/competences[/…]` | Compétences (liste, création, édition, suppression) |
 | GET / POST | `/admin/experiences[/…]` | Expériences professionnelles |
+| GET / POST | `/admin/formations[/…]` | Formation (diplômes, cursus) |
+| GET / POST | `/admin/projets[/…]` | Projets (réalisations) |
+| GET / POST | `/admin/langues[/…]` | Langues |
 | GET / POST | `/admin/loisirs[/…]` | Loisirs |
 | GET / POST | `/admin/categories[/…]` | Catégories et sous-catégories |
 | GET / POST | `/admin/identite` | Informations d'identité |
@@ -206,8 +216,9 @@ de passe temporaire, puis **définissez immédiatement un nouveau mot de passe**
 - **Anti-spam** : champ « pot de miel » masqué sur le formulaire de contact.
 - **Aucune fuite d'erreur en production** : `debug = false` masque les erreurs
   et sert une page 500 générique ; tout est journalisé dans `data/logs/app.log`.
-- **Messages de contact** : écrits dans `data/messages/<horodatage>.json`
-  (aucun envoi d'e-mail : aucun SMTP n'est configuré).
+- **Messages de contact** : enregistrés dans la base de données
+  (table `contact_messages`) ; aucun envoi d'e-mail n'est réalisé (aucun SMTP
+  n'est configuré).
 
 ---
 
@@ -222,8 +233,8 @@ si tous les tests passent, **1** sinon. Les tests couvrent notamment :
 
 - `ValidatorTest` : cas valide et cas invalides (obligatoire, e-mail, longueur).
 - `CvServiceTest` : lecture et mise en forme des données du CV (identité,
-  compétences groupées par catégorie, expérience « en cours », loisirs).
-- `JsonRepositoryTest` : lecture/écriture des dépôts JSON.
+  compétences groupées par catégorie, expérience « en cours », loisirs,
+  formations, projets, langues) depuis la base de données.
 
 ---
 
@@ -236,10 +247,12 @@ si tous les tests passent, **1** sinon. Les tests couvrent notamment :
      `src/`, `config/` et `data/` et adaptez les règles de réécriture.
 3. Assurez-vous que `mod_rewrite` est activé : le fichier `public/.htaccess`
    redirige toutes les requêtes vers `index.php`.
-4. **Extensions** : activez `pdo_sqlite` et `mbstring` dans PHP.
-5. **Droits** : le dossier `data/` doit être inscriptible par PHP (la base
-   SQLite et les sous-dossiers `messages/` et `logs/` sont créés
-   automatiquement).
+4. **Extensions** : activez `pdo_mysql` et `mbstring` dans PHP.
+5. **Base de données** : créez une base MySQL (par exemple
+   `cv_gaetan_wilbert`) via **phpMyAdmin** et renseignez ses identifiants dans
+   `config/app.php` (clé `database`). Les tables sont créées automatiquement
+   au premier lancement. Le dossier `data/` doit être inscriptible par PHP (le
+   sous-dossier `logs/` est créé automatiquement).
 6. Passez en production dans `config/app.php` :
    - `'env' => 'production'`
    - `'debug' => false`
@@ -249,19 +262,15 @@ si tous les tests passent, **1** sinon. Les tests couvrent notamment :
 
 ## 10. Mise à jour du contenu
 
-Le contenu **éditable** (identité, compétences, expériences, loisirs,
-catégories) se gère **exclusivement depuis l'espace d'administration**
-(`/admin`), sans aucune modification de code : les changements sont
-immédiatement répercutés sur le site public.
+L'intégralité du contenu (identité, compétences, expériences, formations,
+projets, langues, loisirs, catégories) se gère **exclusivement depuis l'espace
+d'administration** (`/admin`), sans aucune modification de code : les
+changements sont immédiatement répercutés sur le site public. Toutes les
+données sont stockées dans la base MySQL `cv_gaetan_wilbert` (administrable via
+phpMyAdmin) ; aucun fichier statique (JSON) n'est utilisé par l'application.
 
-Les rubriques **statiques** (formations, projets, langues) restent définies
-dans `data/cv.json` :
-
-- `education[]` : formations ;
-- `projects[]` : projets ;
-- `languages[]` : langues.
-
-Remplacez chaque `[À COMPLÉTER]` par la valeur réelle.
+Remplacez les éventuelles valeurs `[À COMPLÉTER]` par les informations réelles
+depuis les modules correspondants de l'administration.
 
 ---
 
@@ -275,5 +284,6 @@ Le fichier `config/app.php` regroupe les réglages globaux :
 | `env` | Environnement : `development` ou `production`. |
 | `debug` | Affichage des erreurs (à passer à `false` en production). |
 | `timezone` / `locale` / `charset` | Fuseau, locale et encodage. |
-| `paths` | Chemins internes (vues, base SQLite, JSON, messages, logs). |
+| `paths` | Chemins internes (vues, logs). |
+| `database` | Connexion MySQL (`host`, `port`, `name`, `user`, `password`, `charset`). |
 | `admin.email` | E-mail du compte administrateur provisionné au premier lancement. |

@@ -20,6 +20,7 @@ use App\Http\HtmlResponse;
 use App\Http\JsonResponse;
 use App\Http\RedirectResponse;
 use App\Utils\Config;
+use App\Utils\Url;
 
 /**
  * Fournit aux contrôleurs les fabriques de réponses (rendu de vue, JSON,
@@ -76,6 +77,8 @@ abstract class AbstractController implements ControllerInterface
      */
     protected function redirect(string $url, int $status = 303): RedirectResponse
     {
-        return new RedirectResponse($url, $status);
+        // Les URL de redirection sont écrites à la racine (« /admin ») : on les
+        // préfixe par le chemin de base pour un déploiement en sous-dossier.
+        return new RedirectResponse(Url::to($url), $status);
     }
 }

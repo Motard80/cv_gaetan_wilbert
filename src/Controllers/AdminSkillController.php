@@ -70,14 +70,28 @@ final class AdminSkillController extends AbstractAdminController
 
         $criteria = $this->criteria($request, ['q', 'categorie_id', 'sous_categorie_id', 'niveau', 'sort', 'dir']);
 
+        // Le réordonnancement n'a de sens que sur la liste complète présentée
+        // dans son ordre naturel : aucun filtre/recherche, tri croissant par
+        // position. Dans ce contexte seulement, « première » et « dernière »
+        // compétence sont sans ambiguïté et les boutons monter/descendre sont
+        // proposés.
+        $noFilter       = empty($criteria['q'])
+            && empty($criteria['categorie_id'])
+            && empty($criteria['sous_categorie_id'])
+            && empty($criteria['niveau']);
+        $positionOrder  = !isset($criteria['sort']) || $criteria['sort'] === 'position';
+        $ascending      = !isset($criteria['dir']) || strtolower((string) $criteria['dir']) === 'asc';
+        $reorderEnabled = $noFilter && $positionOrder && $ascending;
+
         return $this->renderAdmin('admin/skills/index', [
-            'title'       => 'Compétences',
-            'currentPath' => $request->getPath(),
-            'skills'      => $this->skills->list($criteria),
-            'filters'     => $criteria,
-            'categories'  => $this->categories->roots('competence'),
-            'subCategories' => $this->categories->byType('competence'),
-            'niveaux'     => Skill::NIVEAUX,
+            'title'          => 'Compétences',
+            'currentPath'    => $request->getPath(),
+            'skills'         => $this->skills->list($criteria),
+            'filters'        => $criteria,
+            'categories'     => $this->categories->roots('competence'),
+            'subCategories'  => $this->categories->byType('competence'),
+            'niveaux'        => Skill::NIVEAUX,
+            'reorderEnabled' => $reorderEnabled,
         ]);
     }
 
@@ -240,6 +254,81 @@ final class AdminSkillController extends AbstractAdminController
         }
 
         return $this->success('La compétence a bien été supprimée.', '/admin/competences');
+    }
+
+    /**
+     * Remonte une compétence d'un rang dans l'ordre d'affichage.
+     *
+     * @param Request $request Requête entrante.
+     *
+     * @return ResponseInterface
+     */
+    public function moveUp(Request $request): ResponseInterface
+    {
+        return $this->move($request, 'up');
+    }
+
+    /**
+     * Descend une compétence d'un rang dans l'ordre d'affichage.
+     *
+     * @param Request $request Requête entrante.
+     *
+     * @return ResponseInterface
+     */
+    public function moveDown(Request $request): ResponseInterface
+    {
+        return $this->move($request, 'down');
+    }
+
+    /**
+     * Déplace une compétence et retourne le résultat au format JSON.
+     *
+     * Réponse JSON (appel AJAX) : le corps indique le succès, l'identifiant
+     * déplacé et un message destiné au retour visuel. Aux extrémités, aucun
+     * déplacement n'a lieu et un statut 422 est renvoyé.
+     *
+     * @param Request $request   Requête entrante.
+     * @param string  $direction Sens du déplacement (« up » ou « down »).
+     *
+     * @return ResponseInterface
+     */
+    private function move(Request $request, string $direction): ResponseInterface
+    {
+        $guard = $this->guard();
+
+        if ($guard !== null) {
+            return $guard;
+        }
+
+        if (!$this->isCsrfValid($request)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Session expirée. Merci de recharger la page.',
+            ], 403);
+        }
+
+        $id    = $request->paramInt('id');
+        $up    = $direction === 'up';
+        $moved = $up ? $this->skills->moveUp($id) : $this->skills->moveDown($id);
+
+        if (!$moved) {
+            return $this->json([
+                'success' => false,
+                'id'      => $id,
+                'message' => $up
+                    ? 'Cette compétence est déjà en première position.'
+                    : 'Cette compétence est déjà en dernière position.',
+            ], 422);
+        }
+
+        return $this->json([
+            'success'   => true,
+            'id'        => $id,
+            'direction' => $direction,
+            'message'   => $up
+                ? 'Compétence déplacée vers le haut.'
+                : 'Compétence déplacée vers le bas.',
+        ]);
     }
 
     /**

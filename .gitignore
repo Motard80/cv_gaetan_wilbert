@@ -8,13 +8,7 @@ vendor/
 **/.secrets/
 
 # Données générées à l'exécution
-/data/messages/*.json
-!/data/messages/.gitkeep
 /data/logs/
-
-# Base de données SQLite (créée automatiquement au premier lancement)
-/data/*.sqlite
-/data/*.sqlite-*
 
 # Logs et divers système
 *.log

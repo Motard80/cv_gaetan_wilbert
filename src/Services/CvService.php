@@ -7,18 +7,17 @@
  *  Auteur   : Gaëtan Wilbert
  * -----------------------------------------------------------------------------
  *
- *  Le contenu éditable depuis l'interface d'administration (identité,
- *  compétences, expériences, loisirs) est lu depuis la base de données : chaque
- *  modification y est donc immédiatement répercutée sur le site public. Les
- *  rubriques non gérées par l'administration (formations, projets, langues)
- *  restent issues du dépôt statique au format JSON.
+ *  L'intégralité du contenu (identité, compétences, expériences, loisirs,
+ *  formations, projets, langues) est lue depuis la base de données : chaque
+ *  modification effectuée dans l'interface d'administration est donc
+ *  immédiatement répercutée sur le site public. Aucune donnée n'est plus lue
+ *  dans un fichier statique au format JSON.
  */
 
 declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Contracts\RepositoryInterface;
 use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Hobby;
@@ -26,9 +25,12 @@ use App\Models\Identity;
 use App\Models\Language;
 use App\Models\Project;
 use App\Models\Skill;
+use App\Repositories\EducationRepository;
 use App\Repositories\ExperienceRepository;
 use App\Repositories\HobbyRepository;
 use App\Repositories\IdentityRepository;
+use App\Repositories\LanguageRepository;
+use App\Repositories\ProjectRepository;
 use App\Repositories\SkillRepository;
 
 /**
@@ -37,18 +39,22 @@ use App\Repositories\SkillRepository;
 final class CvService
 {
     /**
-     * @param IdentityRepository   $identity         Dépôt de la ligne d'identité.
-     * @param SkillRepository      $skills           Dépôt des compétences.
-     * @param ExperienceRepository $experiences      Dépôt des expériences.
-     * @param HobbyRepository      $hobbies          Dépôt des loisirs.
-     * @param RepositoryInterface  $staticRepository Dépôt statique (formations, projets, langues).
+     * @param IdentityRepository   $identity    Dépôt de la ligne d'identité.
+     * @param SkillRepository      $skills      Dépôt des compétences.
+     * @param ExperienceRepository $experiences Dépôt des expériences.
+     * @param HobbyRepository      $hobbies     Dépôt des loisirs.
+     * @param EducationRepository  $education   Dépôt des formations.
+     * @param ProjectRepository    $projects    Dépôt des projets.
+     * @param LanguageRepository   $languages   Dépôt des langues.
      */
     public function __construct(
         private readonly IdentityRepository $identity,
         private readonly SkillRepository $skills,
         private readonly ExperienceRepository $experiences,
         private readonly HobbyRepository $hobbies,
-        private readonly RepositoryInterface $staticRepository,
+        private readonly EducationRepository $education,
+        private readonly ProjectRepository $projects,
+        private readonly LanguageRepository $languages,
     ) {
     }
 
@@ -105,33 +111,34 @@ final class CvService
     }
 
     /**
-     * Retourne les formations déclarées dans le dépôt statique.
+     * Retourne les formations, de la plus récente à la plus ancienne (tri sur
+     * la date de début).
      *
      * @return array<int, Education>
      */
     public function getEducation(): array
     {
-        return $this->mapStatic('education', static fn (array $item): Education => Education::fromArray($item));
+        return $this->education->search(['sort' => 'date_debut', 'dir' => 'desc']);
     }
 
     /**
-     * Retourne les projets déclarés dans le dépôt statique.
+     * Retourne les projets (classés par position).
      *
      * @return array<int, Project>
      */
     public function getProjects(): array
     {
-        return $this->mapStatic('projects', static fn (array $item): Project => Project::fromArray($item));
+        return $this->projects->search(['sort' => 'position']);
     }
 
     /**
-     * Retourne les langues déclarées dans le dépôt statique.
+     * Retourne les langues (classées par position).
      *
      * @return array<int, Language>
      */
     public function getLanguages(): array
     {
-        return $this->mapStatic('languages', static fn (array $item): Language => Language::fromArray($item));
+        return $this->languages->search(['sort' => 'position']);
     }
 
     /**
@@ -190,32 +197,5 @@ final class CvService
         }
 
         return $grouped;
-    }
-
-    /**
-     * Transforme une collection du dépôt statique en entités via un convertisseur.
-     *
-     * @param string                 $key       Clé de la collection dans les données.
-     * @param callable(array):object $converter Fonction de transformation.
-     *
-     * @return array<int, mixed>
-     */
-    private function mapStatic(string $key, callable $converter): array
-    {
-        $data  = $this->staticRepository->all();
-        $items = $data[$key] ?? [];
-
-        if (!is_array($items)) {
-            return [];
-        }
-
-        $result = [];
-        foreach ($items as $item) {
-            if (is_array($item)) {
-                $result[] = $converter($item);
-            }
-        }
-
-        return $result;
     }
 }

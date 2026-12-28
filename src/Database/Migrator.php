@@ -61,12 +61,15 @@ final class Migrator
             try {
                 $migration->up($this->connection);
                 $this->record($migration);
-                $this->connection->commit();
             } catch (\Throwable $exception) {
                 $this->connection->rollBack();
 
                 throw $exception;
             }
+
+            // Sous MySQL, les instructions DDL provoquent un commit implicite :
+            // la transaction peut donc déjà être close à ce stade.
+            $this->connection->commit();
 
             $executed[] = $migration->version();
         }
@@ -98,10 +101,11 @@ final class Migrator
         $this->connection->pdo()->exec(
             sprintf(
                 'CREATE TABLE IF NOT EXISTS %s (
-                    version     TEXT PRIMARY KEY,
-                    description TEXT NOT NULL,
-                    applied_at  TEXT NOT NULL DEFAULT (datetime(\'now\'))
-                )',
+                    version     VARCHAR(50)  NOT NULL,
+                    description VARCHAR(255) NOT NULL,
+                    applied_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (version)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
                 self::HISTORY_TABLE
             )
         );

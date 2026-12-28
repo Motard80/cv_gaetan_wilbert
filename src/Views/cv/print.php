@@ -94,7 +94,10 @@ $ph = static function (?string $value) use ($e): string {
                     <p class="timeline__meta">
                         <?= $ph($item->getEtablissement()) ?>
                         · <?= $ph($item->getLocalisation()) ?>
-                        · <?= $ph($item->getDateDebut()) ?> — <?= $ph($item->getDateFin()) ?>
+                        · <?= $ph($item->getDateDebut()) ?> — <?= $item->isEnCours() ? 'En cours' : $ph($item->getDateFin()) ?>
+                        <?php if (isset(Education::NIVEAUX[$item->getNiveau()])): ?>
+                            · <?= $e($item->getNiveauLibelle()) ?>
+                        <?php endif; ?>
                     </p>
                     <?php if ($item->getDescription() !== []): ?>
                         <ul class="bullets">

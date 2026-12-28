@@ -17,35 +17,51 @@ use App\Contracts\ResponseInterface;
 use App\Controllers\AdminAuthController;
 use App\Controllers\AdminCategoryController;
 use App\Controllers\AdminDashboardController;
+use App\Controllers\AdminEducationController;
 use App\Controllers\AdminExperienceController;
 use App\Controllers\AdminHobbyController;
 use App\Controllers\AdminIdentityController;
+use App\Controllers\AdminLanguageController;
+use App\Controllers\AdminProjectController;
 use App\Controllers\AdminSkillController;
 use App\Controllers\ContactController;
 use App\Controllers\CvController;
 use App\Controllers\ErrorController;
 use App\Controllers\HomeController;
 use App\Database\Connection;
+use App\Database\Migrations\AddEducationEnCoursColumn;
+use App\Database\Migrations\AddEducationNiveauColumn;
 use App\Database\Migrations\CreateAdminSchema;
+use App\Database\Migrations\CreateContactMessageSchema;
 use App\Database\Migrations\CreateContentSchema;
+use App\Database\Migrations\CreateEducationSchema;
+use App\Database\Migrations\CreateLanguageSchema;
+use App\Database\Migrations\CreateProjectSchema;
+use App\Database\Migrations\ReindexSkillPositions;
 use App\Database\Migrations\SeedContent;
+use App\Database\Migrations\SeedStaticContent;
 use App\Database\Migrator;
 use App\Repositories\AdminUserRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\ContactMessageRepository;
-use App\Repositories\CvRepository;
+use App\Repositories\EducationRepository;
 use App\Repositories\ExperienceRepository;
 use App\Repositories\HobbyRepository;
 use App\Repositories\IdentityRepository;
+use App\Repositories\LanguageRepository;
+use App\Repositories\ProjectRepository;
 use App\Repositories\SkillRepository;
 use App\Services\AuthService;
 use App\Services\CategoryService;
 use App\Services\ContactService;
 use App\Services\CvService;
 use App\Services\DashboardService;
+use App\Services\EducationService;
 use App\Services\ExperienceService;
 use App\Services\HobbyService;
 use App\Services\IdentityService;
+use App\Services\LanguageService;
+use App\Services\ProjectService;
 use App\Services\SkillService;
 use App\Utils\Config;
 use App\Utils\Logger;
@@ -188,8 +204,11 @@ final class Application
             AdminAuthController::class       => new AdminAuthController($view, $this->authService()),
             AdminDashboardController::class  => new AdminDashboardController($view, $this->authService(), $this->createDashboardService()),
             AdminSkillController::class      => new AdminSkillController($view, $this->authService(), $this->createSkillService(), $this->createCategoryService()),
+            AdminEducationController::class  => new AdminEducationController($view, $this->authService(), $this->createEducationService()),
             AdminExperienceController::class => new AdminExperienceController($view, $this->authService(), $this->createExperienceService()),
             AdminHobbyController::class      => new AdminHobbyController($view, $this->authService(), $this->createHobbyService(), $this->createCategoryService()),
+            AdminProjectController::class    => new AdminProjectController($view, $this->authService(), $this->createProjectService()),
+            AdminLanguageController::class   => new AdminLanguageController($view, $this->authService(), $this->createLanguageService()),
             AdminCategoryController::class   => new AdminCategoryController($view, $this->authService(), $this->createCategoryService()),
             AdminIdentityController::class   => new AdminIdentityController($view, $this->authService(), $this->createIdentityService()),
             default                          => throw new \InvalidArgumentException(sprintf('Contrôleur inconnu : %s', $class)),
@@ -213,6 +232,14 @@ final class Application
             new CreateContentSchema(),
             new CreateAdminSchema(),
             new SeedContent(),
+            new CreateEducationSchema(),
+            new CreateProjectSchema(),
+            new CreateLanguageSchema(),
+            new CreateContactMessageSchema(),
+            new SeedStaticContent(),
+            new AddEducationNiveauColumn(),
+            new AddEducationEnCoursColumn(),
+            new ReindexSkillPositions(),
         ]);
 
         $migrator->migrate();
@@ -248,14 +275,21 @@ final class Application
     }
 
     /**
-     * Retourne la connexion unique à la base de données.
+     * Retourne la connexion unique à la base de données MySQL.
      *
      * @return Connection
      */
     private function database(): Connection
     {
         if ($this->connection === null) {
-            $this->connection = new Connection($this->path('database'));
+            $this->connection = new Connection(
+                (string) Config::get('database.host', '127.0.0.1'),
+                (int) Config::get('database.port', 3306),
+                (string) Config::get('database.name', 'cv_gaetan_wilbert'),
+                (string) Config::get('database.user', 'root'),
+                (string) Config::get('database.password', ''),
+                (string) Config::get('database.charset', 'utf8mb4'),
+            );
         }
 
         return $this->connection;
@@ -286,6 +320,16 @@ final class Application
             new SkillRepository($this->database()),
             new CategoryRepository($this->database()),
         );
+    }
+
+    /**
+     * Construit le service des formations.
+     *
+     * @return EducationService
+     */
+    private function createEducationService(): EducationService
+    {
+        return new EducationService(new EducationRepository($this->database()));
     }
 
     /**
@@ -332,6 +376,26 @@ final class Application
     }
 
     /**
+     * Construit le service des projets.
+     *
+     * @return ProjectService
+     */
+    private function createProjectService(): ProjectService
+    {
+        return new ProjectService(new ProjectRepository($this->database()));
+    }
+
+    /**
+     * Construit le service des langues.
+     *
+     * @return LanguageService
+     */
+    private function createLanguageService(): LanguageService
+    {
+        return new LanguageService(new LanguageRepository($this->database()));
+    }
+
+    /**
      * Construit le service du tableau de bord.
      *
      * @return DashboardService
@@ -343,6 +407,9 @@ final class Application
             new ExperienceRepository($this->database()),
             new HobbyRepository($this->database()),
             new CategoryRepository($this->database()),
+            new EducationRepository($this->database()),
+            new ProjectRepository($this->database()),
+            new LanguageRepository($this->database()),
         );
     }
 
@@ -353,15 +420,16 @@ final class Application
      */
     private function createCvService(): CvService
     {
-        // Le contenu éditable (identité, compétences, expériences, loisirs) vient
-        // de la base de données ; les rubriques statiques (formations, projets,
-        // langues) restent lues dans le fichier JSON.
+        // Tout le contenu du CV est lu depuis la base de données : aucune
+        // donnée n'est plus issue d'un fichier statique au format JSON.
         return new CvService(
             new IdentityRepository($this->database()),
             new SkillRepository($this->database()),
             new ExperienceRepository($this->database()),
             new HobbyRepository($this->database()),
-            new CvRepository($this->path('cv')),
+            new EducationRepository($this->database()),
+            new ProjectRepository($this->database()),
+            new LanguageRepository($this->database()),
         );
     }
 
@@ -372,7 +440,7 @@ final class Application
      */
     private function createContactService(): ContactService
     {
-        return new ContactService(new ContactMessageRepository($this->path('messages')), $this->logger());
+        return new ContactService(new ContactMessageRepository($this->database()), $this->logger());
     }
 
     /**

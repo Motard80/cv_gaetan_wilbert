@@ -74,6 +74,10 @@ final class SkillRepository extends AbstractPdoRepository
     /**
      * Crée une compétence.
      *
+     * La compétence est ajoutée en fin de liste : sa position vaut le maximum
+     * existant augmenté de un, afin que l'ajout d'un élément ne perturbe jamais
+     * l'ordre établi.
+     *
      * @param string      $nom             Nom.
      * @param int         $niveau          Niveau (1 à 5).
      * @param string|null $info            Informations complémentaires.
@@ -93,7 +97,7 @@ final class SkillRepository extends AbstractPdoRepository
                 'info'              => $info,
                 'categorie_id'      => $categorieId,
                 'sous_categorie_id' => $sousCategorieId,
-                'position'          => $niveau,
+                'position'          => $this->nextPosition(),
                 'created_at'        => $this->now(),
                 'updated_at'        => $this->now(),
             ]
@@ -135,6 +139,103 @@ final class SkillRepository extends AbstractPdoRepository
     }
 
     /**
+     * Déplace une compétence d'une position vers le haut.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en tête).
+     */
+    public function moveUp(int $id): bool
+    {
+        return $this->move($id, -1);
+    }
+
+    /**
+     * Déplace une compétence d'une position vers le bas.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en fin).
+     */
+    public function moveDown(int $id): bool
+    {
+        return $this->move($id, 1);
+    }
+
+    /**
+     * Échange la position d'une compétence avec son voisin immédiat.
+     *
+     * Les deux mises à jour sont atomiques (transaction) : l'ordre reste donc
+     * cohérent même en cas d'échec. Aux extrémités (première ou dernière
+     * compétence), aucun voisin n'existe dans la direction demandée : la
+     * méthode retourne alors faux sans modifier les données.
+     *
+     * @param int $id        Identifiant de la compétence à déplacer.
+     * @param int $direction -1 pour monter, +1 pour descendre.
+     *
+     * @return bool Vrai si l'échange a eu lieu.
+     */
+    private function move(int $id, int $direction): bool
+    {
+        $current = $this->row('SELECT id, position FROM skills WHERE id = :id', ['id' => $id]);
+
+        if ($current === null) {
+            return false;
+        }
+
+        $position = (int) $current['position'];
+        $operator = $direction < 0 ? '<' : '>';
+        $order    = $direction < 0 ? 'DESC' : 'ASC';
+
+        $neighbor = $this->row(
+            sprintf(
+                'SELECT id, position FROM skills WHERE position %s :position ORDER BY position %s LIMIT 1',
+                $operator,
+                $order
+            ),
+            ['position' => $position]
+        );
+
+        if ($neighbor === null) {
+            return false;
+        }
+
+        $connection = $this->connection;
+        $connection->beginTransaction();
+
+        try {
+            $this->execute(
+                'UPDATE skills SET position = :position, updated_at = :updated_at WHERE id = :id',
+                ['id' => $id, 'position' => (int) $neighbor['position'], 'updated_at' => $this->now()]
+            );
+            $this->execute(
+                'UPDATE skills SET position = :position, updated_at = :updated_at WHERE id = :id',
+                ['id' => (int) $neighbor['id'], 'position' => $position, 'updated_at' => $this->now()]
+            );
+
+            $connection->commit();
+        } catch (\Throwable $exception) {
+            $connection->rollBack();
+
+            throw $exception;
+        }
+
+        return true;
+    }
+
+    /**
+     * Calcule la position à attribuer à une nouvelle compétence.
+     *
+     * @return int Position d'ajout (maximum existant + 1, ou 0 si liste vide).
+     */
+    private function nextPosition(): int
+    {
+        $row = $this->row('SELECT COALESCE(MAX(position), -1) + 1 AS next_position FROM skills');
+
+        return (int) ($row['next_position'] ?? 0);
+    }
+
+    /**
      * Clause SELECT commune (compétence + libellés des catégories).
      *
      * @return string
@@ -162,8 +263,19 @@ final class SkillRepository extends AbstractPdoRepository
         $query = trim((string) ($criteria['q'] ?? ''));
         if ($query !== '') {
             // Recherche insensible à la casse sur tous les champs textuels.
-            $conditions[]   = '(s.nom LIKE :q OR s.info LIKE :q OR c1.nom LIKE :q OR c2.nom LIKE :q)';
-            $params['q']    = '%' . $query . '%';
+            // Un marqueur distinct par colonne : MySQL (requêtes préparées
+            // natives) n'autorise pas la réutilisation d'un même marqueur.
+            $like    = '%' . $query . '%';
+            $columns = ['s.nom', 's.info', 'c1.nom', 'c2.nom'];
+            $parts   = [];
+
+            foreach ($columns as $index => $column) {
+                $placeholder          = 'q_like_' . $index;
+                $parts[]              = $column . ' LIKE :' . $placeholder;
+                $params[$placeholder] = $like;
+            }
+
+            $conditions[] = '(' . implode(' OR ', $parts) . ')';
         }
 
         if (!empty($criteria['categorie_id'])) {
@@ -195,7 +307,7 @@ final class SkillRepository extends AbstractPdoRepository
      */
     private function buildOrder(array $criteria): string
     {
-        $column = self::SORTABLE[(string) ($criteria['sort'] ?? 'categorie')] ?? 'c1.nom';
+        $column = self::SORTABLE[(string) ($criteria['sort'] ?? 'position')] ?? 's.position';
         $dir    = strtolower((string) ($criteria['dir'] ?? 'asc')) === 'desc' ? 'DESC' : 'ASC';
 
         return sprintf(' ORDER BY %s %s, s.nom ASC', $column, $dir);

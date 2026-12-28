@@ -13,8 +13,9 @@ declare(strict_types=1);
 use App\Utils\Sanitizer;
 
 /**
- * @var array{skills:int, experiences:int, hobbies:int, categories:int,
- *            rootCompetences:int, rootHobbies:int, subCategories:int} $summary
+ * @var array{skills:int, experiences:int, hobbies:int, categories:int, education:int,
+ *            projects:int, languages:int, rootCompetences:int, rootHobbies:int,
+ *            subCategories:int} $summary
  */
 
 $esc = static fn (?string $value): string => Sanitizer::escape($value);
@@ -32,6 +33,24 @@ $cards = [
         'value' => (int) $summary['experiences'],
         'hint'  => 'Postes enregistrés',
         'link'  => '/admin/experiences',
+    ],
+    [
+        'label' => 'Formation',
+        'value' => (int) $summary['education'],
+        'hint'  => 'Diplômes et cursus',
+        'link'  => '/admin/formations',
+    ],
+    [
+        'label' => 'Projets',
+        'value' => (int) $summary['projects'],
+        'hint'  => 'Réalisations présentées',
+        'link'  => '/admin/projets',
+    ],
+    [
+        'label' => 'Langues',
+        'value' => (int) $summary['languages'],
+        'hint'  => 'Langues et niveaux',
+        'link'  => '/admin/langues',
     ],
     [
         'label' => 'Loisirs',
@@ -69,6 +88,9 @@ $cards = [
     <div class="admin-actions">
         <a class="button button--primary" href="/admin/competences/nouvelle">Ajouter une compétence</a>
         <a class="button button--primary" href="/admin/experiences/nouvelle">Ajouter une expérience</a>
+        <a class="button button--primary" href="/admin/formations/nouvelle">Ajouter une formation</a>
+        <a class="button button--primary" href="/admin/projets/nouveau">Ajouter un projet</a>
+        <a class="button button--primary" href="/admin/langues/nouvelle">Ajouter une langue</a>
         <a class="button button--primary" href="/admin/loisirs/nouveau">Ajouter un loisir</a>
         <a class="button button--ghost" href="/admin/categories/nouvelle">Ajouter une catégorie</a>
         <a class="button button--ghost" href="/admin/identite">Modifier mes coordonnées</a>

@@ -175,8 +175,19 @@ final class ExperienceRepository extends AbstractPdoRepository
 
         $query = trim((string) ($criteria['q'] ?? ''));
         if ($query !== '') {
-            $conditions[] = '(poste LIKE :q OR entreprise LIKE :q OR localisation LIKE :q OR description LIKE :q)';
-            $params['q']  = '%' . $query . '%';
+            // Un marqueur distinct par colonne : MySQL (requêtes préparées
+            // natives) n'autorise pas la réutilisation d'un même marqueur.
+            $like    = '%' . $query . '%';
+            $columns = ['poste', 'entreprise', 'localisation', 'description'];
+            $parts   = [];
+
+            foreach ($columns as $index => $column) {
+                $placeholder          = 'q_like_' . $index;
+                $parts[]              = $column . ' LIKE :' . $placeholder;
+                $params[$placeholder] = $like;
+            }
+
+            $conditions[] = '(' . implode(' OR ', $parts) . ')';
         }
 
         if (isset($criteria['en_cours']) && $criteria['en_cours'] !== null && $criteria['en_cours'] !== '') {

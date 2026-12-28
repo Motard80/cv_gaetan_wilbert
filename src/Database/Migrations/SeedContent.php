@@ -87,7 +87,7 @@ final class SeedContent implements MigrationInterface
         // compléter par le propriétaire.
         $connection->execute(
             'UPDATE identity
-                SET nom = :nom, email = :email, telephone = :telephone, updated_at = datetime(\'now\')
+                SET nom = :nom, email = :email, telephone = :telephone, updated_at = NOW()
               WHERE id = 1',
             [
                 'nom'       => 'Gaëtan Wilbert',

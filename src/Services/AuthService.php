@@ -43,7 +43,19 @@ final class AuthService
      *
      * @var int
      */
-    private const PASSWORD_MIN_LENGTH = 10;
+    public const PASSWORD_MIN_LENGTH = 16;
+
+    /**
+     * Caractères spéciaux autorisés (ni lettres ni chiffres).
+     *
+     * Les caractères problématiques dans les interpréteurs de commandes et les
+     * guillemets ( $ \ ` ' " ) sont volontairement exclus afin d'éviter toute
+     * corruption lors d'un copier-coller vers un terminal ou un fichier de
+     * configuration.
+     *
+     * @var string
+     */
+    private const SPECIAL_CHARS = '!@#%^&*()-_=+[]{}?.,;:';
 
     /**
      * @param AdminUserRepository $users Dépôt des comptes administrateurs.
@@ -174,8 +186,11 @@ final class AuthService
             $errors['current'] = 'Le mot de passe actuel est incorrect.';
         }
 
-        if (mb_strlen($new) < self::PASSWORD_MIN_LENGTH) {
-            $errors['new'] = sprintf('Le nouveau mot de passe doit comporter au moins %d caractères.', self::PASSWORD_MIN_LENGTH);
+        // Politique de complexité : longueur + catégories de caractères.
+        $complexity = self::validatePasswordComplexity($new);
+
+        if ($complexity !== []) {
+            $errors['new'] = implode(' ', $complexity);
         }
 
         if ($new !== $confirme) {
@@ -197,6 +212,88 @@ final class AuthService
     }
 
     /**
+     * Vérifie qu'un mot de passe respecte la politique de complexité.
+     *
+     * Exigences : au moins {@see self::PASSWORD_MIN_LENGTH} caractères, dont au
+     * minimum une minuscule, une majuscule, un chiffre et un caractère spécial.
+     *
+     * @param string $password Mot de passe à contrôler.
+     *
+     * @return array<int, string> Liste des manquements (vide si conforme).
+     */
+    public static function validatePasswordComplexity(string $password): array
+    {
+        $errors = [];
+
+        if (mb_strlen($password) < self::PASSWORD_MIN_LENGTH) {
+            $errors[] = sprintf('Le mot de passe doit comporter au moins %d caractères.', self::PASSWORD_MIN_LENGTH);
+        }
+
+        if (preg_match('/[a-z]/', $password) !== 1) {
+            $errors[] = 'Il doit contenir au moins une lettre minuscule.';
+        }
+
+        if (preg_match('/[A-Z]/', $password) !== 1) {
+            $errors[] = 'Il doit contenir au moins une lettre majuscule.';
+        }
+
+        if (preg_match('/[0-9]/', $password) !== 1) {
+            $errors[] = 'Il doit contenir au moins un chiffre.';
+        }
+
+        if (preg_match('/[' . preg_quote(self::SPECIAL_CHARS, '/') . ']/', $password) !== 1) {
+            $errors[] = 'Il doit contenir au moins un caractère spécial.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Génère un mot de passe aléatoire conforme à la politique de complexité.
+     *
+     * Le mot de passe contient au moins une minuscule, une majuscule, un chiffre
+     * et un caractère spécial, puis est complété par des caractères aléatoires.
+     *
+     * @param int $length Longueur souhaitée (au minimum la longueur imposée).
+     *
+     * @return string Mot de passe conforme.
+     */
+    public static function generatePassword(int $length = self::PASSWORD_MIN_LENGTH): string
+    {
+        $lower   = 'abcdefghijkmnopqrstuvwxyz'; // sans 'l' (confusion avec 1/I)
+        $upper   = 'ABCDEFGHJKLMNPQRSTUVWXYZ';  // sans 'I' et 'O' (confusion)
+        $digits  = '23456789';                  // sans '0' et '1' (confusion)
+        $special = self::SPECIAL_CHARS;
+
+        $length = max($length, self::PASSWORD_MIN_LENGTH);
+        $pool   = $lower . $upper . $digits . $special;
+
+        // Garantit la présence d'au moins un caractère de chaque catégorie.
+        $chars = [
+            $lower[random_int(0, strlen($lower) - 1)],
+            $upper[random_int(0, strlen($upper) - 1)],
+            $digits[random_int(0, strlen($digits) - 1)],
+            $special[random_int(0, strlen($special) - 1)],
+        ];
+
+        // Complète avec des caractères aléatoires pris dans l'ensemble du pool.
+        for ($i = count($chars); $i < $length; $i++) {
+            $chars[] = $pool[random_int(0, strlen($pool) - 1)];
+        }
+
+        // Mélange cryptographiquement sûr (Fisher-Yates) pour ne pas exposer
+        // l'ordre fixe des catégories.
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j       = random_int(0, $i);
+            $tmp     = $chars[$i];
+            $chars[$i] = $chars[$j];
+            $chars[$j] = $tmp;
+        }
+
+        return implode('', $chars);
+    }
+
+    /**
      * Crée le compte d'administration initial s'il n'en existe aucun.
      *
      * @param string $email Adresse e-mail du compte à créer.
@@ -209,8 +306,8 @@ final class AuthService
             return null;
         }
 
-        // Mot de passe temporaire : 16 caractères aléatoires lisibles.
-        $temporary = bin2hex(random_bytes(8));
+        // Mot de passe temporaire conforme à la politique de complexité.
+        $temporary = self::generatePassword();
         $hash      = password_hash($temporary, PASSWORD_DEFAULT);
 
         $this->users->create($email, $hash, true);

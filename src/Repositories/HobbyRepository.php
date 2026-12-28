@@ -154,8 +154,19 @@ final class HobbyRepository extends AbstractPdoRepository
 
         $query = trim((string) ($criteria['q'] ?? ''));
         if ($query !== '') {
-            $conditions[] = '(h.nom LIKE :q OR h.description LIKE :q OR c1.nom LIKE :q OR c2.nom LIKE :q)';
-            $params['q']  = '%' . $query . '%';
+            // Un marqueur distinct par colonne : MySQL (requêtes préparées
+            // natives) n'autorise pas la réutilisation d'un même marqueur.
+            $like    = '%' . $query . '%';
+            $columns = ['h.nom', 'h.description', 'c1.nom', 'c2.nom'];
+            $parts   = [];
+
+            foreach ($columns as $index => $column) {
+                $placeholder          = 'q_like_' . $index;
+                $parts[]              = $column . ' LIKE :' . $placeholder;
+                $params[$placeholder] = $like;
+            }
+
+            $conditions[] = '(' . implode(' OR ', $parts) . ')';
         }
 
         if (!empty($criteria['categorie_id'])) {

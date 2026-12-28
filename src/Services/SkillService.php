@@ -139,6 +139,30 @@ final class SkillService
     }
 
     /**
+     * Remonte une compétence d'un rang dans l'ordre d'affichage.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en tête).
+     */
+    public function moveUp(int $id): bool
+    {
+        return $this->skills->moveUp($id);
+    }
+
+    /**
+     * Descend une compétence d'un rang dans l'ordre d'affichage.
+     *
+     * @param int $id Identifiant.
+     *
+     * @return bool Vrai si le déplacement a eu lieu (faux si déjà en fin).
+     */
+    public function moveDown(int $id): bool
+    {
+        return $this->skills->moveDown($id);
+    }
+
+    /**
      * Compte le nombre de compétences.
      *
      * @return int

@@ -22,9 +22,12 @@ declare(strict_types=1);
 use App\Controllers\AdminAuthController;
 use App\Controllers\AdminCategoryController;
 use App\Controllers\AdminDashboardController;
+use App\Controllers\AdminEducationController;
 use App\Controllers\AdminExperienceController;
 use App\Controllers\AdminHobbyController;
 use App\Controllers\AdminIdentityController;
+use App\Controllers\AdminLanguageController;
+use App\Controllers\AdminProjectController;
 use App\Controllers\AdminSkillController;
 use App\Controllers\ContactController;
 use App\Controllers\CvController;
@@ -156,6 +159,18 @@ return [
         'controller' => AdminSkillController::class,
         'action'     => 'destroy',
     ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/competences/{id}/monter',
+        'controller' => AdminSkillController::class,
+        'action'     => 'moveUp',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/competences/{id}/descendre',
+        'controller' => AdminSkillController::class,
+        'action'     => 'moveDown',
+    ],
 
     // Expériences professionnelles.
     [
@@ -198,6 +213,138 @@ return [
         'method'     => 'POST',
         'path'       => '/admin/experiences/{id}/supprimer',
         'controller' => AdminExperienceController::class,
+        'action'     => 'destroy',
+    ],
+
+    // Formations.
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/formations',
+        'controller' => AdminEducationController::class,
+        'action'     => 'index',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/formations/nouvelle',
+        'controller' => AdminEducationController::class,
+        'action'     => 'create',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/formations',
+        'controller' => AdminEducationController::class,
+        'action'     => 'store',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/formations/{id}/modifier',
+        'controller' => AdminEducationController::class,
+        'action'     => 'edit',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/formations/{id}',
+        'controller' => AdminEducationController::class,
+        'action'     => 'update',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/formations/{id}/supprimer',
+        'controller' => AdminEducationController::class,
+        'action'     => 'confirm',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/formations/{id}/supprimer',
+        'controller' => AdminEducationController::class,
+        'action'     => 'destroy',
+    ],
+
+    // Projets.
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/projets',
+        'controller' => AdminProjectController::class,
+        'action'     => 'index',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/projets/nouveau',
+        'controller' => AdminProjectController::class,
+        'action'     => 'create',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/projets',
+        'controller' => AdminProjectController::class,
+        'action'     => 'store',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/projets/{id}/modifier',
+        'controller' => AdminProjectController::class,
+        'action'     => 'edit',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/projets/{id}',
+        'controller' => AdminProjectController::class,
+        'action'     => 'update',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/projets/{id}/supprimer',
+        'controller' => AdminProjectController::class,
+        'action'     => 'confirm',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/projets/{id}/supprimer',
+        'controller' => AdminProjectController::class,
+        'action'     => 'destroy',
+    ],
+
+    // Langues.
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/langues',
+        'controller' => AdminLanguageController::class,
+        'action'     => 'index',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/langues/nouvelle',
+        'controller' => AdminLanguageController::class,
+        'action'     => 'create',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/langues',
+        'controller' => AdminLanguageController::class,
+        'action'     => 'store',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/langues/{id}/modifier',
+        'controller' => AdminLanguageController::class,
+        'action'     => 'edit',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/langues/{id}',
+        'controller' => AdminLanguageController::class,
+        'action'     => 'update',
+    ],
+    [
+        'method'     => 'GET',
+        'path'       => '/admin/langues/{id}/supprimer',
+        'controller' => AdminLanguageController::class,
+        'action'     => 'confirm',
+    ],
+    [
+        'method'     => 'POST',
+        'path'       => '/admin/langues/{id}/supprimer',
+        'controller' => AdminLanguageController::class,
         'action'     => 'destroy',
     ],
 

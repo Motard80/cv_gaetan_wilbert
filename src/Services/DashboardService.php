@@ -16,8 +16,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\CategoryRepository;
+use App\Repositories\EducationRepository;
 use App\Repositories\ExperienceRepository;
 use App\Repositories\HobbyRepository;
+use App\Repositories\LanguageRepository;
+use App\Repositories\ProjectRepository;
 use App\Repositories\SkillRepository;
 
 /**
@@ -30,12 +33,18 @@ final class DashboardService
      * @param ExperienceRepository $experiences Dépôt des expériences.
      * @param HobbyRepository      $hobbies     Dépôt des loisirs.
      * @param CategoryRepository   $categories  Dépôt des catégories.
+     * @param EducationRepository  $education   Dépôt des formations.
+     * @param ProjectRepository    $projects    Dépôt des projets.
+     * @param LanguageRepository   $languages   Dépôt des langues.
      */
     public function __construct(
         private readonly SkillRepository $skills,
         private readonly ExperienceRepository $experiences,
         private readonly HobbyRepository $hobbies,
         private readonly CategoryRepository $categories,
+        private readonly EducationRepository $education,
+        private readonly ProjectRepository $projects,
+        private readonly LanguageRepository $languages,
     ) {
     }
 
@@ -43,6 +52,7 @@ final class DashboardService
      * Retourne le résumé des contenus existants.
      *
      * @return array{skills: int, experiences: int, hobbies: int, categories: int,
+     *               education: int, projects: int, languages: int,
      *               rootCompetences: int, rootHobbies: int, subCategories: int}
      */
     public function summary(): array
@@ -69,6 +79,9 @@ final class DashboardService
             'experiences'     => $this->experiences->count(),
             'hobbies'         => $this->hobbies->count(),
             'categories'      => count($categories),
+            'education'       => $this->education->count(),
+            'projects'        => $this->projects->count(),
+            'languages'       => $this->languages->count(),
             'rootCompetences' => $rootCompetences,
             'rootHobbies'     => $rootHobbies,
             'subCategories'   => $subCategories,

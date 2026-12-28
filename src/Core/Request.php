@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Utils\Url;
+
 /**
  * Représente une requête HTTP de façon immuable.
  *
@@ -55,6 +57,14 @@ final class Request
     {
         $uri  = (string) ($_SERVER['REQUEST_URI'] ?? '/');
         $path = (string) (parse_url($uri, PHP_URL_PATH) ?: '/');
+
+        // Retrait du chemin de base (déploiement en sous-dossier) afin que le
+        // routeur raisonne toujours sur des chemins absolus à la racine.
+        $base = Url::basePath();
+        if ($base !== '' && ($path === $base || str_starts_with($path, $base . '/'))) {
+            $path = substr($path, strlen($base));
+        }
+
         $path = rtrim($path, '/');
 
         if ($path === '') {

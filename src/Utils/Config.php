@@ -50,7 +50,7 @@ final class Config
     /**
      * Lit une valeur de configuration par clé (notation pointée).
      *
-     * @param string $key     Clé (ex. « paths.cv » ou « debug »).
+     * @param string $key     Clé (ex. « paths.database » ou « debug »).
      * @param mixed  $default Valeur retournée si la clé est absente.
      *
      * @return mixed
