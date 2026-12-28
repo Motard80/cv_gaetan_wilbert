@@ -88,7 +88,7 @@ $ph = static function (?string $value) use ($e): string {
 
     <section class="section reveal" aria-labelledby="cv-formation">
         <h2 id="cv-formation" class="section__title">Formation</h2>
-        <ol class="timeline">
+        <ol class="timeline timeline--alternate">
             <?php foreach ($education as $item): ?>
                 <li class="timeline__item">
                     <h3 class="timeline__title"><?= $ph($item->getDiplome()) ?></h3>
